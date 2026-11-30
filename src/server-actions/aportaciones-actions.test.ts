@@ -98,6 +98,31 @@ describe('editarSueldo (cuenta conjunta)', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/historico');
   });
 
+  it('sobrescribe importe_aportado al editar un sueldo que ya tenía importe', async () => {
+    getCurrentUserIdMock.mockResolvedValue(usuarioId);
+    mesActualMock.mockResolvedValue({ id: mesId });
+    // Sueldo viejo 200000 con importe 60000 (30 %). Nuevo sueldo 300000 ->
+    // importe 90000.
+    sueldoCoreMock.mockResolvedValue({
+      ok: true,
+      data: { id: 'a1', sueldo: 300000, importeAportado: 90000 },
+    });
+
+    const resultado = await editarSueldo({
+      mesId,
+      usuarioId,
+      sueldo: '3000',
+    });
+
+    expect(resultado.ok).toBe(true);
+    expect(sueldoCoreMock).toHaveBeenCalledWith(
+      usuarioId,
+      usuarioId,
+      { mesId, sueldo: 300000 },
+      true,
+    );
+  });
+
   it('rechaza sueldo no positivo con el literal de la conjunta', async () => {
     getCurrentUserIdMock.mockResolvedValue(usuarioId);
     mesActualMock.mockResolvedValue({ id: mesId });

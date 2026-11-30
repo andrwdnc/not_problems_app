@@ -73,13 +73,22 @@ export async function fijarSueldoCore(
   if (mes?.porcentaje != null) {
     const importe = calcularImporteAportado(data.sueldo, mes.porcentaje);
     if (importe != null) {
-      const fijado = await aportacionRepository.fijarImporteAportadoSiNulo(
-        aportacion.id,
-        importe,
-      );
-      // Solo actualiza la referencia si realmente pudo fijarlo.
-      if (fijado) {
-        aportacion = fijado;
+      if (esEdicion && permitirEdicion) {
+        // Al editar, siempre sobrescribir: el importe anterior quedó con el
+        // sueldo viejo y hay que recalcularlo con el nuevo.
+        aportacion = await aportacionRepository.update(aportacion.id, {
+          importeAportado: importe,
+        });
+      } else {
+        // Alta o relleno inicial: solo fijar si aún no tiene importe, para no
+        // sobrescribir ante carreras concurrentes.
+        const fijado = await aportacionRepository.fijarImporteAportadoSiNulo(
+          aportacion.id,
+          importe,
+        );
+        if (fijado) {
+          aportacion = fijado;
+        }
       }
     }
   }
