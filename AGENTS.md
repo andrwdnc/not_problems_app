@@ -143,7 +143,7 @@ El Agente de IA debe velar por que estas reglas se cumplan al 100%:
    - `meses.porcentaje` es un valor **único para todo el mes** que aplica por igual a los dos usuarios.
    - **PROHIBIDO** crear campos de porcentaje por usuario o tarjetas con porcentajes distintos.
    - **Rango acordado [10, 90]:** ninguna de las dos cuentas puede quedarse con menos del 10 % del sueldo del mes (como compartido + individual = 100, el máximo de cualquier lado es el 90 %). Lo fija `validarPorcentaje` (`src/domain/value-objects/Porcentaje.ts`).
-   - **Traducción del input individual (punto único):** el formulario `/individual/aportar` pide **MI porcentaje**, pero la columna almacena el compartido. La inversión `compartido = 100 − individuo` ocurre **una sola vez, en el servidor** (`fijarPorcentajeIndividual`, vía `calcularPorcentajeCompartido`); el cliente manda el valor tal cual. La lectura re-deriva el complemento solo para mostrar. Teclear 45 en la individual → almacena 55 → la individual muestra 45 y la conjunta 55.
+   - **Traducción del input individual (punto único):** el formulario `/individual/aportar` pide **el porcentaje propio**, pero la columna almacena el compartido. La inversión `compartido = 100 − individuo` ocurre **una sola vez, en el servidor** (`fijarPorcentajeIndividual`, vía `calcularPorcentajeCompartido`); el cliente manda el valor tal cual. La lectura re-deriva el complemento solo para mostrar. Teclear 45 en la individual → almacena 55 → la individual muestra 45 y la conjunta 55.
 
 2. **Inmutabilidad de Sueldos, Porcentaje y Presupuesto:**
    - Una vez fijado y guardado un `sueldo`, el `porcentaje` del mes o el `presupuesto` de gastos, no se pueden editar ni borrar (marca visual 🔒).
@@ -202,25 +202,25 @@ El proyecto usa **Tailwind CSS v4**: no existe `tailwind.config.ts`; los tokens 
 @import "tailwindcss";
 
 @theme {
-  --color-brand-navy: #0B3D66;       /* Cabeceras, tarjetas de total, títulos principales */
-  --color-brand-primary: #1B6FD1;    /* Botones principales, acentos, cifra "Aportado" */
-  --color-brand-sky: #6FB1F0;        /* Elementos secundarios */
-  --color-brand-pale: #DCEBFB;       /* Fondos suaves, chips inactivos */
-  --color-brand-bg: #EEF4FA;         /* Fondo general de la app */
+  --color-brand-navy: #0F172A;       /* Cabeceras, tarjetas de total, títulos principales */
+  --color-brand-primary: #2563EB;    /* Botones principales, acentos, cifra "Aportado" */
+  --color-brand-sky: #60A5FA;        /* Elementos secundarios */
+  --color-brand-pale: #EFF6FF;       /* Fondos suaves, chips inactivos */
+  --color-brand-bg: #F8FAFC;         /* Fondo general de la app */
   --color-brand-surface: #FFFFFF;    /* Tarjetas / Contenedores */
-  --color-brand-ink: #12293F;        /* Texto principal */
-  --color-brand-muted: #6B8299;      /* Texto secundario / Etiquetas */
-  --color-brand-border: #D7E4F0;     /* Bordes suaves */
+  --color-brand-ink: #0F172A;        /* Texto principal */
+  --color-brand-muted: #56687A;      /* Texto secundario / Etiquetas */
+  --color-brand-border: #E2E8F0;     /* Bordes suaves */
 
-  --color-financial-positive: #1F9E6D;    /* Verde: Exclusivo dinero a favor / Disponible / Ahorro */
-  --color-financial-positiveBg: #E4F5EE;  /* Fondo verde suave */
-  --color-financial-negative: #E2574C;    /* Coral: Exclusivo dinero gastado / Déficit */
-  --color-financial-negativeBg: #FCEAE8;  /* Fondo coral suave */
-  --color-financial-amber: #D98E1B;       /* Ámbar: Estado "editable hasta el día 5" */
+  --color-financial-positive: #10B981;    /* Verde: Exclusivo dinero a favor / Ahorro */
+  --color-financial-positiveBg: #ECFDF5;  /* Fondo verde suave */
+  --color-financial-negative: #EF4444;    /* Coral: Exclusivo dinero gastado / Déficit */
+  --color-financial-negativeBg: #FEF2F2;  /* Fondo coral suave */
+  --color-financial-amber: #F59E0B;       /* Ámbar: Estado "editable hasta el día 5" */
 }
 ```
 
-Consumo como utilidades: `bg-brand-navy`, `text-financial-negative`, `bg-financial-positiveBg`, etc.
+Consumo como utilidades: `bg-brand-navy`, `text-financial-negative`, `bg-financial-positiveBg`, etc. Los tokens vigentes viven siempre en `src/app/globals.css` y se documentan en `DESIGN.md`; esta tabla es una copia de referencia y debe actualizarse con ellos.
 
 > **REGLA DE COLOR:** `financial.positive` (verde) y `financial.negative` (coral) están **estrictamente reservados para significado financiero**. Nunca usarlos como decoración general.
 
@@ -456,7 +456,7 @@ Cuando el usuario te pida construir o avanzar en la aplicación, sigue esta secu
 
 5. **Paso 5: Componentes UI y Pantallas** (todas bajo el árbol único `[cuenta]`: `/conjunta/...` y `/individual/...`)
    - **Inicio (`/[cuenta]/inicio`):** Anillo visual de porcentaje gastado + 3 tarjetas estadísticas (Aportado / Gastado / Ahorro) + Lista de últimos 3 gastos.
-   - **Aportaciones (`/[cuenta]/aportar`):** Formulario de sueldo + porcentaje compartido único (en la individual se pide MI porcentaje; el servidor almacena el compartido).
+   - **Aportaciones (`/[cuenta]/aportar`):** Formulario de sueldo + porcentaje compartido único (en la individual se pide el porcentaje propio; el servidor almacena el compartido).
    - **Gastos (`/[cuenta]/gastos` y `/[cuenta]/gastos/nuevo`):** Listado filtrable por categoría + Formulario con bloque de importe grande en tipografía mono.
    - **Histórico (`/[cuenta]/historico`):** Tarjetas resumen de meses cerrados con badges de estado ("Editable hasta el 5" / "Cerrado").
    - Replicar layout, espaciado y color desde los mockups de `docs/mockups/`, no solo desde la descripción textual de `docs/spec.md`.
@@ -475,12 +475,9 @@ Quedan pendientes, en orden de impacto, y se aprueban uno a uno con el usuario:
 
 1. **Tests E2E con Playwright:** 3–4 recorridos felices contra la app real
    (login → chooser → inicio/gastos/aportar/histórico en las dos áreas:
-   `/conjunta/...` y `/individual/...`). Los 461 tests unitarios no cubren
+   `/conjunta/...` y `/individual/...`). Los 340 tests unitarios no cubren
    flujos extremo a extremo.
-2. **CI con GitHub Actions:** pipeline que ejecute los gates
-   (`npm run typecheck && npm run lint && npm run test`, y `build`) en cada PR.
-   Hoy son una convención de agente, no una garantía de repositorio.
-3. **Extras que redondean la nota:** auditar a11y de las 9 pantallas; documentar
+2. **Extras que redondean la nota:** auditar a11y de las 9 pantallas; documentar
    en `docs/security.md` las decisiones aceptadas (dominio anémico idiomático en
    TS, versión de Next congelada) como decisiones, no omisiones.
 

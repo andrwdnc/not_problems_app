@@ -65,7 +65,7 @@ cambia el prefijo de la URL (`/conjunta/...` o `/individual/...`) y qué datos v
    que precarga el formulario; tú ajustas el importe real y guardas. No descuentan
    del mes por sí solos.
 7. **Consultar el Inicio**: anillo de progreso + tarjetas Aportado / Gastado /
-   Disponible.
+   Ahorro (o Déficit).
 8. **Histórico**: meses cerrados con su balance. El mes actual es totalmente
    editable; el mes anterior lo es hasta el día 5 inclusive (después solo admite
    altas nuevas); lo más antiguo es solo lectura.
