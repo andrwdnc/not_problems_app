@@ -36,15 +36,15 @@ const VISTA_CONJUNTA: TarjetaMesHistoricoVista = {
   ],
 };
 
-/** Vista del área individual: mismo esqueleto, vocabulario en primera persona. */
+/** Vista del área individual: mismo esqueleto; la primera cifra es la cuota. */
 const VISTA_INDIVIDUAL: TarjetaMesHistoricoVista = {
   ...VISTA_CONJUNTA,
   href: '/individual/historico/m1',
   columnas: [
-    { etiqueta: 'Mi sueldo', valor: 200000, variante: 'aportado' },
+    { etiqueta: literalesResumen.cuota, valor: 200000, variante: 'aportado' },
     { etiqueta: literalesResumen.gastado, valor: 120000, variante: 'gastado' },
-    { etiqueta: 'Mi presupuesto', valor: 250000, variante: 'neutro' },
-    { etiqueta: literalesResumen.disponible, valor: 80000, variante: 'saldo' },
+    { etiqueta: literalesResumen.presupuesto, valor: 250000, variante: 'neutro' },
+    { etiqueta: literalesResumen.ahorro, valor: 80000, variante: 'saldo' },
   ],
 };
 
@@ -114,6 +114,8 @@ describe('TarjetaMesHistorico', () => {
       expect(
         columnaPorEtiqueta(container, literalesResumen.aportado).textContent,
       ).toBe(formatCurrency(300000));
+      // La conjunta no rotula "Cuota": esa cifra es lo que va al bote común.
+      expect(screen.queryByText(literalesResumen.cuota)).not.toBeInTheDocument();
       expect(
         columnaPorEtiqueta(container, literalesResumen.gastado).textContent,
       ).toBe(formatCurrency(120000));
@@ -149,6 +151,18 @@ describe('TarjetaMesHistorico', () => {
       // que "-45,00 €" y "45,00 €" no se confundan al leerlo de un vistazo.
       expect(saldo.textContent).toBe(formatCurrency(4500));
       expect(saldo.textContent).not.toContain('-');
+    });
+
+    it('el área individual rotula su primera cifra como cuota, no como aportado', () => {
+      const { container } = render(<TarjetaMesHistorico vista={VISTA_INDIVIDUAL} />);
+
+      expect(screen.getByText(literalesResumen.cuota)).toBeInTheDocument();
+      expect(
+        screen.queryByText(literalesResumen.aportado),
+      ).not.toBeInTheDocument();
+      expect(
+        columnaPorEtiqueta(container, literalesResumen.cuota).textContent,
+      ).toBe(formatCurrency(200000));
     });
 
     it('el color de la columna gastada es coral en las dos áreas', () => {

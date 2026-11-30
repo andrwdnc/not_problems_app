@@ -4,7 +4,7 @@ import {
   porcentajeSchema,
   sueldoCampos,
 } from './aportacion';
-import { individualErrores } from '@/literals';
+import { validacionesComunes } from '@/literals';
 
 /**
  * Esquemas del área individual para sueldo, porcentaje y presupuesto.
@@ -20,8 +20,8 @@ import { individualErrores } from '@/literals';
  * - El sueldo se construye sobre `sueldoCampos`, sin `usuarioId`: el dueño sale
  *   de la sesión (IA-4), así que ni siquiera llega a validarse.
  * - El porcentaje y el presupuesto comparten el rango del §5.1 [10, 90]: el
- *   porcentaje es único y compartido por el mes, y aquí se teclea la parte MI
- *   (el servidor la traduce al compartido, punto único de inversión).
+ *   porcentaje es único y compartido por el mes, y aquí se teclea la parte
+ *   propia (el servidor la traduce al compartido, punto único de inversión).
  * - Los tres llevan `.strict()`: si el cliente manda `usuarioId` —o cualquier
  *   otro campo foráneo— el parseo falla en vez de ignorarlo en silencio.
  *
@@ -31,14 +31,14 @@ import { individualErrores } from '@/literals';
  */
 export const sueldoIndividualSchema = z
   .object(sueldoCampos)
-  .strict(individualErrores.campoNoPermitido);
+  .strict(validacionesComunes.campoNoPermitido);
 
 export const porcentajeIndividualSchema = porcentajeSchema.strict(
-  individualErrores.campoNoPermitido,
+  validacionesComunes.campoNoPermitido,
 );
 
 export const presupuestoIndividualSchema = presupuestoSchema.strict(
-  individualErrores.campoNoPermitido,
+  validacionesComunes.campoNoPermitido,
 );
 
 export type SueldoIndividualInput = z.infer<typeof sueldoIndividualSchema>;

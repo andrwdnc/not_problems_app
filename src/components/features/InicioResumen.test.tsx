@@ -144,9 +144,8 @@ describe('InicioResumen', () => {
     expect(container.querySelector('svg')).toBeNull();
   });
 
-  it('el mismo componente sirve una vista con rótulos propios de otra área', () => {
-    // El área individual nombra las cifras en primera persona. Si el componente
-    // tuviera literales propios, esta vista no se podría pintar.
+  it('pinta los rótulos que recibe, sin conocer el área', () => {
+    // El componente no tiene literales propios: pinta lo que le pasa la vista.
     render(
       <InicioResumen
         vista={{
@@ -155,14 +154,14 @@ describe('InicioResumen', () => {
           mensajeSinDatos: 'No hay mes abierto',
           anillo: {
             porcentaje: 120,
-            etiqueta: '% de tu cuota',
-            etiquetaSuperada: 'Cuota superada',
+            etiqueta: '% del presupuesto',
+            etiquetaSuperada: 'Presupuesto superado',
           },
-          cifraAnillo: { etiqueta: 'Tu cuota', valor: 250000 },
+          cifraAnillo: { etiqueta: 'Presupuesto', valor: 250000 },
           tarjetas: [
-            { variante: 'aportado', etiqueta: 'Mi sueldo', importe: 500000 },
+            { variante: 'aportado', etiqueta: 'Aportado', importe: 500000 },
             { variante: 'gastado', etiqueta: 'Gastado', importe: 300000 },
-            { variante: 'ahorro', etiqueta: 'Disponible', importe: -50000 },
+            { variante: 'ahorro', etiqueta: 'Ahorro', importe: -50000 },
           ],
           avisoSuperado: 'Te has pasado 50,00 €',
         }}
@@ -173,14 +172,14 @@ describe('InicioResumen', () => {
     // final, así que se afirma sobre el textContent crudo de la línea completa.
     expect(
       screen.getByText(
-        textoExacto(`Tu cuota: ${formatCurrency(250000)} `),
+        textoExacto(`Presupuesto: ${formatCurrency(250000)} `),
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('Mi sueldo')).toBeInTheDocument();
-    expect(screen.getByText('Disponible')).toBeInTheDocument();
+    expect(screen.getByText('Aportado')).toBeInTheDocument();
+    expect(screen.getByText('Ahorro')).toBeInTheDocument();
     expect(screen.getByText('Te has pasado 50,00 €')).toBeInTheDocument();
     // Por encima del 100 % el anillo cambia a su rótulo de "superada", que es
     // justo el que la vista le pasó. Es un estado normal, no un error.
-    expect(screen.getByText('Cuota superada')).toBeInTheDocument();
+    expect(screen.getByText('Presupuesto superado')).toBeInTheDocument();
   });
 });

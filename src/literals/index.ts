@@ -109,7 +109,6 @@ export const gastos = {
   eliminar: 'Eliminar',
   eliminando: 'Eliminando…',
   nuevoGasto: 'Nuevo gasto',
-  verDetalle: 'Ver detalle',
 };
 
 /**
@@ -159,9 +158,7 @@ export const pagosPrevistos = {
   guardar: 'Guardar pago previsto',
   guardando: 'Guardando…',
   eliminar: 'Eliminar',
-  detalle: 'Detalle',
   placeholderDetalle: 'ej. Seguro del coche',
-  categoria: 'Categoría',
   mes: 'Mes de pago',
   dia: 'Día',
   importeReferencia: 'Importe de referencia (opcional)',
@@ -172,7 +169,6 @@ export const pagosPrevistos = {
   nota:
     'Los pagos previstos no descuentan del mes: solo están a la vista cuando llega su mes, para que registres el gasto real con el importe de ese año.',
   pagado: 'Pagado',
-  pendiente: 'Pendiente',
   registrarGasto: 'Registrar gasto',
   cadaAnio: (mes: string, dia: number) => `Cada año el ${dia} de ${mes}`,
   confirmarEliminar: '¿Eliminar este pago previsto?',
@@ -187,16 +183,18 @@ export const aportar = {
   pendientePorcentaje: '— pendiente de porcentaje',
   fijo: 'Fijo',
   pendiente: 'Pendiente',
-  porcentajeAportacion: 'Porcentaje de aportación',
-  porcentajeUnico: 'Porcentaje único del mes',
-  /** Campo del formulario de `/individual/aportar`: se pide MI porcentaje. */
-  porcentajeMiCuenta: 'Mi porcentaje',
+  /** La conjunta teclea el % que va a la cuenta común. */
+  porcentajeCompartido: 'Porcentaje compartido',
+  /** La individual teclea su propia parte; el servidor guarda el complemento. */
+  porcentajePropio: 'Porcentaje propio',
   /**
    * Aviso en vivo del formulario de `/individual/aportar`: mientras se escribe
    * se muestra qué porcentaje efectivo quedará para la cuenta común.
    */
-  porcentajeConjuntaPreview: (porcentaje: string) =>
+  porcentajeCompartidoPreview: (porcentaje: string) =>
     `La cuenta conjunta quedará en ${porcentaje}%`,
+  /** Etiqueta de la cuota personal en el área individual. */
+  cuota: 'Cuota',
   fijarPorcentaje: 'Fijar porcentaje',
   errorFijarPorcentaje: 'Error al fijar el porcentaje. Inténtalo de nuevo.',
   presupuestoGastos: 'Presupuesto de gastos',
@@ -212,13 +210,10 @@ export const aportar = {
 };
 
 /**
- * Errores de validación de los formularios de la cuenta individual. Los
- * esquemas de servidor (T14) rechazan cualquier campo foráneo (usuarioId,
- * mesId). El porcentaje comparte el rango acordado [10, 90] con la cuenta
- * conjunta, aunque su significado es el lado del reparto de quien escribe: MI
- * parte (el servidor guarda su complemento, ver `fijarPorcentajeIndividual`).
+ * Errores de validación comunes a los esquemas `.strict()` de las dos áreas:
+ * rechazan cualquier campo foráneo (usuarioId, mesId) que no venga de la sesión.
  */
-export const individualErrores = {
+export const validacionesComunes = {
   campoNoPermitido: 'Campos no permitidos en esta operación',
 };
 
@@ -231,31 +226,10 @@ export const chooser = {
   titulo: '¿Qué cuenta quieres ver?',
   subtitulo: 'Elige un área para empezar.',
   individual: 'Cuenta individual',
-  individualDescripcion: 'Tus gastos, tu sueldo y tu porcentaje propios',
+  individualDescripcion: 'Gastos, sueldo y presupuesto individuales',
   conjunta: 'Cuenta conjunta',
   conjuntaDescripcion: 'Gastos, aportaciones y presupuesto compartidos',
   volver: 'Cambiar de cuenta',
-};
-
-/**
- * Textos del área individual. Cada pantalla muestra SOLO su propio número: la
- * individual muestra X (mi porcentaje), la conjunta lee el complementario
- * almacenado sin invertir de nuevo (MP-1, sin doble inversión).
- */
-export const individual = {
-  titulo: 'Mi espacio',
-  /**
-   * Rótulo de la carta de aportación del área individual: MI cuota
-   * (sueldo x porcentaje), no el sueldo bruto. El bruto se rotula
-   * `aportar.sueldoIntegro` y solo aparece en el formulario de
-   * `/individual/aportar`, que es donde se introduce.
-   */
-  miAportacion: 'Mi aportación',
-  miPresupuesto: 'Mi presupuesto',
-  sinMesAbierto: 'No hay un mes abierto todavía.',
-  sinDatos:
-    'Todavía no hay datos para este mes. Registra tu sueldo o un gasto individual para empezar.',
-  sinGastosMes: 'Aún no hay gastos individuales este mes.',
 };
 
 export const aportacionErrores = {
@@ -286,8 +260,9 @@ export const inicio = {
 
 export const resumen = {
   aportado: 'Aportado',
+  /** En el área individual la cifra aportada del resumen es la cuota propia. */
+  cuota: 'Cuota',
   gastado: 'Gastado',
-  disponible: 'Disponible',
   presupuesto: 'Presupuesto',
   ahorro: 'Ahorro',
   deficit: 'Déficit',

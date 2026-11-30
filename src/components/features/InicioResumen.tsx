@@ -15,11 +15,9 @@ import type { InicioResumenVista } from '@/vistas/inicio';
  * modelos distintos, así que la estructura de la pantalla es una sola por
  * definición y no por disciplina.
  *
- * Qué NO se unifica aquí, y por qué es correcto: los rótulos. Cada área nombra las
- * cifras según su vocabulario ("Aportado" / "Mi sueldo", "Ahorro" / "Disponible")
- * y el color financiero sigue reservando el mismo significado en las dos. El
- * modelo de vista lleva los textos ya resueltos, de modo que esta capa no
- * necesita saber qué área es.
+ * Qué NO se unifica aquí, y por qué es correcto: los rótulos. El modelo de vista
+ * los lleva ya resueltos y el componente no necesita saber qué área es. El color
+ * financiero sigue reservando el mismo significado en las dos.
  *
  * No es un Client Component: solo compone y formatea. Cada sección de la
  * pantalla se resuelve en el servidor y se envía por streaming dentro de su

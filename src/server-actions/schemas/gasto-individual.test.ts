@@ -4,7 +4,7 @@ import {
   editarGastoIndividualSchema,
   eliminarGastoIndividualSchema,
 } from './gasto-individual';
-import { gastoValidaciones, individualErrores } from '@/literals';
+import { gastoValidaciones, validacionesComunes } from '@/literals';
 
 // IA-1: el dueño de un gasto individual solo puede venir de la sesión. El
 // esquema REJECTA cualquier usuarioId (y mesId: el mes se deriva de la fecha).
@@ -46,7 +46,7 @@ describe('gastoIndividualSchema', () => {
     if (!resultado.success) {
       expect(
         resultado.error.issues.some(
-          (i) => i.message === individualErrores.campoNoPermitido,
+          (i) => i.message === validacionesComunes.campoNoPermitido,
         ),
       ).toBe(true);
     }
@@ -61,7 +61,7 @@ describe('gastoIndividualSchema', () => {
     if (!resultado.success) {
       expect(
         resultado.error.issues.some(
-          (i) => i.message === individualErrores.campoNoPermitido,
+          (i) => i.message === validacionesComunes.campoNoPermitido,
         ),
       ).toBe(true);
     }
@@ -121,7 +121,7 @@ describe('editarGastoIndividualSchema', () => {
     if (!resultado.success) {
       expect(
         resultado.error.issues.some(
-          (i) => i.message === individualErrores.campoNoPermitido,
+          (i) => i.message === validacionesComunes.campoNoPermitido,
         ),
       ).toBe(true);
     }

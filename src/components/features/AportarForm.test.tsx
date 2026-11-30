@@ -81,9 +81,9 @@ const PRESUPUESTO_INDIVIDUAL = (
 /**
  * `AportarForm` es el MISMO componente para las dos áreas de cuenta. El
  * contrato que fijan estos tests: en la conjunta se teclea el % de lo común y
- * en la individual MI % (el servidor lo traduce con el complemento), y todo lo
- * demás —inmutabilidad, marcadores, campos de formulario, presupuesto— se
- * comporta igual sin duplicar código.
+ * en la individual el porcentaje propio (el servidor lo traduce con el
+ * complemento), y todo lo demás —inmutabilidad, marcadores, campos de
+ * formulario, presupuesto— se comporta igual sin duplicar código.
  *
  * COBERTURA LIMITADA (deliberada): aquí se afirma lo observable (estructura,
  * campos, estados, inmutabilidad) y NO la invocación de las Server Actions: esa
@@ -185,7 +185,9 @@ describe('AportarForm', () => {
         />,
       );
 
-      expect(screen.getByText(aportarLiterales.totalCuentaConjunta)).toBeInTheDocument();
+      expect(
+        screen.getByText(aportarLiterales.totalCuentaConjunta),
+      ).toBeInTheDocument();
       expect(
         screen.getByText(textoExacto(formatCurrency(90000))),
       ).toBeInTheDocument();
@@ -236,6 +238,12 @@ describe('AportarForm', () => {
       ).not.toBeInTheDocument();
       // Las dos tarjetas de la pantalla hablan del mismo reparto.
       expect(screen.getByText('70%')).toBeInTheDocument();
+      // La cifra es la cuota propia, no lo aportado a la cuenta común: el
+      // rótulo lo dice para no llamar "Aportado" a lados opuestos del reparto.
+      expect(screen.getByText(aportarLiterales.cuota)).toBeInTheDocument();
+      expect(
+        screen.queryByText(aportarLiterales.importeAportado),
+      ).not.toBeInTheDocument();
     });
 
     it('no expone ningún campo de usuario en el formulario de sueldo', () => {
@@ -332,7 +340,7 @@ describe('AportarForm', () => {
       ).toBeInTheDocument();
     });
 
-    it('pide MI porcentaje con un rótulo propio, y no el de la conjunta', () => {
+    it('rotula el porcentaje como propio, no como compartido', () => {
       render(
         <AportarForm
           mes={MES(null)}
@@ -342,19 +350,19 @@ describe('AportarForm', () => {
         />,
       );
 
-      // Lo que se teclea aquí es el porcentaje de MI parte (el servidor lo
-      // traduce al compartido), así que ni el título de la tarjeta ni el label
-      // hablan del "porcentaje único del mes" de la cuenta común.
+      // El mismo campo de formulario guarda cosas distintas en cada área
+      // (aquí el porcentaje propio; el servidor lo traduce al compartido), así
+      // que el rótulo lo dice explícitamente.
       expect(
         screen.getByRole('heading', {
-          name: aportarLiterales.porcentajeMiCuenta,
+          name: aportarLiterales.porcentajePropio,
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByLabelText(aportarLiterales.porcentajeMiCuenta),
+        screen.getByLabelText(aportarLiterales.porcentajePropio),
       ).toBeInTheDocument();
       expect(
-        screen.queryByLabelText(aportarLiterales.porcentajeUnico),
+        screen.queryByLabelText(aportarLiterales.porcentajeCompartido),
       ).not.toBeInTheDocument();
     });
 
@@ -368,9 +376,9 @@ describe('AportarForm', () => {
         />,
       );
 
-      // Rótulo distinto (mi porcentaje), pero mismo campo de formulario: se
-      // manda "porcentaje" sin usuarioId y el servidor decide qué almacena.
-      const campo = screen.getByLabelText(aportarLiterales.porcentajeMiCuenta);
+      // Mismo campo de formulario: se manda "porcentaje" sin usuarioId y el
+      // servidor decide qué almacena.
+      const campo = screen.getByLabelText(aportarLiterales.porcentajePropio);
       expect(campo).toHaveAttribute('name', 'porcentaje');
       expect(campo).toHaveAttribute('required');
       expect(campo).toHaveAttribute('inputmode', 'decimal');
@@ -386,28 +394,28 @@ describe('AportarForm', () => {
         />,
       );
 
-      const campo = screen.getByLabelText(aportarLiterales.porcentajeMiCuenta);
-      // Al escribir 45 (mi porcentaje), lo común queda en el complemento: 55.
+      const campo = screen.getByLabelText(aportarLiterales.porcentajePropio);
+      // Al escribir 45 (el porcentaje propio), lo común queda en el complemento: 55.
       fireEvent.change(campo, { target: { value: '45' } });
 
       expect(
-        screen.getByText(aportarLiterales.porcentajeConjuntaPreview('55')),
+        screen.getByText(aportarLiterales.porcentajeCompartidoPreview('55')),
       ).toBeInTheDocument();
 
       // Una cifra invalida del reparto no previsualiza nada: no se adelanta un
       // complemento de un valor que el servidor va a rechazar.
       fireEvent.change(campo, { target: { value: '4' } });
       expect(
-        screen.queryByText(aportarLiterales.porcentajeConjuntaPreview('96')),
+        screen.queryByText(aportarLiterales.porcentajeCompartidoPreview('96')),
       ).not.toBeInTheDocument();
       // Con un reparto acordado válido el aviso reaparece.
       fireEvent.change(campo, { target: { value: '9,5' } });
       expect(
-        screen.queryByText(aportarLiterales.porcentajeConjuntaPreview('90,5')),
+        screen.queryByText(aportarLiterales.porcentajeCompartidoPreview('90,5')),
       ).not.toBeInTheDocument();
       fireEvent.change(campo, { target: { value: '12,5' } });
       expect(
-        screen.getByText(aportarLiterales.porcentajeConjuntaPreview('87,5')),
+        screen.getByText(aportarLiterales.porcentajeCompartidoPreview('87,5')),
       ).toBeInTheDocument();
     });
   });
@@ -419,7 +427,7 @@ describe('AportarForm', () => {
       );
       expect(screen.getByText('30%')).toBeInTheDocument();
       expect(
-        screen.queryByLabelText(aportarLiterales.porcentajeUnico),
+        screen.queryByLabelText(aportarLiterales.porcentajeCompartido),
       ).not.toBeInTheDocument();
       unmount();
 
@@ -433,7 +441,7 @@ describe('AportarForm', () => {
       );
       expect(screen.getByText('70%')).toBeInTheDocument();
       expect(
-        screen.queryByLabelText(aportarLiterales.porcentajeUnico),
+        screen.queryByLabelText(aportarLiterales.porcentajePropio),
       ).not.toBeInTheDocument();
     });
 

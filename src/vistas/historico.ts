@@ -4,7 +4,7 @@
  *
  * Sigue la misma idea que `inicio.ts`: la tarjeta es markup, y el markup no
  * debe saber de qué cuenta viene. Cada área construye este objeto con SUS cifras
- * y SU vocabulario y se lo pasa al MISMO componente (`TarjetaMesHistorico`), de
+ * y sus rótulos y se lo pasa al MISMO componente (`TarjetaMesHistorico`), de
  * modo que la retícula de cuatro columnas, el badge de estado, el color de cada
  * cifra y el enlace al detalle no puedan separarse.
  *
@@ -42,7 +42,10 @@ export type EstadoVentana = EstadoEdicion;
 export type VarianteColumna = 'aportado' | 'gastado' | 'saldo' | 'neutro';
 
 export interface ColumnaResumenVista {
-  /** Rótulo ya resuelto (cada área usa su propio vocabulario). */
+  /**
+   * Rótulo ya resuelto por el adaptador ("Aportado" en la conjunta, "Cuota" en
+   * la individual; el resto son iguales en las dos áreas).
+   */
   etiqueta: string;
   /** Importe en céntimos; `null` = no fijado y se pinta el marcador vacío. */
   valor: number | null;

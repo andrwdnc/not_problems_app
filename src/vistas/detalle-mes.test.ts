@@ -30,14 +30,14 @@ const ROTULOS: RotulosDetalleMes = {
   aportacion: 'Aportado',
   gastado: 'Gastado',
   presupuesto: 'Presupuesto',
-  saldo: 'Disponible',
+  saldo: 'Ahorro',
   deficit: 'Déficit',
 };
 
+/** En el área individual la primera cifra es la cuota propia, no lo aportado. */
 const ROTULOS_INDIVIDUAL: RotulosDetalleMes = {
   ...ROTULOS,
-  aportacion: 'Mi aportación',
-  presupuesto: 'Mi presupuesto',
+  aportacion: 'Cuota',
 };
 
 describe('la carta de aportación muestra la cuota en las dos áreas', () => {
@@ -53,7 +53,7 @@ describe('la carta de aportación muestra la cuota en las dos áreas', () => {
     const cartas = derivarCartasDetalle(cifras, ROTULOS_INDIVIDUAL);
     const aportacion = cartas[0];
 
-    expect(aportacion.etiqueta).toBe('Mi aportación');
+    expect(aportacion.etiqueta).toBe(ROTULOS_INDIVIDUAL.aportacion);
     expect(aportacion.valor).toBe(CUOTA);
     expect(aportacion.valor).not.toBe(SUELDO);
   });
@@ -80,9 +80,14 @@ describe('la carta de aportación muestra la cuota en las dos áreas', () => {
       ROTULOS_INDIVIDUAL,
     );
 
-    // Solo el rótulo cambia: es vocabulario de cada área, no una cifra distinta.
+    // La estructura y la cifra son las mismas, pero el rótulo NO: en la
+    // conjunta "Aportado" es lo que va al bote común y en la individual "Cuota"
+    // es el complemento que queda para gasto personal. Llamarlas igual haría
+    // que la misma palabra apuntara a lados opuestos del reparto.
     expect(individual[0].valor).toBe(conjunta[0].valor);
     expect(individual[0].tono).toBe(conjunta[0].tono);
+    expect(individual[0].etiqueta).toBe(ROTULOS_INDIVIDUAL.aportacion);
+    expect(individual[0].etiqueta).not.toBe(conjunta[0].etiqueta);
   });
 });
 
@@ -96,13 +101,13 @@ describe('estructura de las cartas', () => {
   });
 
   it('el orden es parte del contrato: aportación, gastado, presupuesto, saldo', () => {
-    const cartas = derivarCartasDetalle(cifras, ROTULOS_INDIVIDUAL);
+    const cartas = derivarCartasDetalle(cifras, ROTULOS);
 
     expect(cartas.map((c) => c.etiqueta)).toEqual([
-      'Mi aportación',
-      'Gastado',
-      'Mi presupuesto',
-      'Disponible',
+      ROTULOS.aportacion,
+      ROTULOS.gastado,
+      ROTULOS.presupuesto,
+      ROTULOS.saldo,
     ]);
   });
 
@@ -112,7 +117,7 @@ describe('estructura de las cartas', () => {
     // del número leería "−120,00 €" bajo un rótulo que ya dice "Déficit".
     const enDeficit = derivarCartasDetalle(
       { ...cifras, saldo: -12_000 },
-      ROTULOS_INDIVIDUAL,
+      ROTULOS,
     );
     const cartaSaldo = enDeficit[3];
 
@@ -122,7 +127,7 @@ describe('estructura de las cartas', () => {
   });
 
   it('solo la carta de saldo se pinta en absoluto', () => {
-    const cartas = derivarCartasDetalle(cifras, ROTULOS_INDIVIDUAL);
+    const cartas = derivarCartasDetalle(cifras, ROTULOS);
 
     expect(cartas.filter((c) => c.absoluto)).toHaveLength(1);
   });
@@ -131,7 +136,7 @@ describe('estructura de las cartas', () => {
     // `null` = "todavía no lo has rellenado"; `0` = "has decidido que es cero".
     const cartas = derivarCartasDetalle(
       { ...cifras, presupuesto: null },
-      ROTULOS_INDIVIDUAL,
+      ROTULOS,
     );
 
     expect(cartas[2].valor).toBeNull();

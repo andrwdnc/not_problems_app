@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { individualErrores } from '@/literals';
+import { validacionesComunes } from '@/literals';
 import {
   pagoPrevistoSchema as altaCompartida,
   editarPagoPrevistoSchema as editarCompartido,
@@ -8,14 +8,14 @@ import {
 } from './pago-previsto';
 
 export const pagoPrevistoIndividualSchema = altaCompartida.strict(
-  individualErrores.campoNoPermitido,
+  validacionesComunes.campoNoPermitido,
 );
 
 export const editarPagoPrevistoIndividualSchema =
-  editarCompartido.strict(individualErrores.campoNoPermitido);
+  editarCompartido.strict(validacionesComunes.campoNoPermitido);
 
 export const eliminarPagoPrevistoIndividualSchema =
-  eliminarCompartido.strict(individualErrores.campoNoPermitido);
+  eliminarCompartido.strict(validacionesComunes.campoNoPermitido);
 
 export const marcarPagadoPagoPrevistoIndividualSchema =
-  pagarCompartido.strict(individualErrores.campoNoPermitido);
+  pagarCompartido.strict(validacionesComunes.campoNoPermitido);

@@ -24,11 +24,11 @@ import { formatShortDate, nombreMes } from '@/lib/formatters/date';
 import { formatCurrency } from '@/lib/formatters/currency';
 import { rutaHistorico, rutaHistoricoDetalle } from '@/lib/cuenta';
 import {
+  aportar,
   gastos as gastosLiterales,
   historico as literalesHistorico,
   historicoDetalle,
   inicio,
-  individual,
   resumen as literalesResumen,
 } from '@/literals';
 import type { ContextoCuenta } from './contrato';
@@ -57,8 +57,9 @@ async function usuarioDeSesion() {
 
 /**
  * ADAPTADOR del área INDIVIDUAL: mismas vistas que la cuenta conjunta (mismo
- * contrato), pero con los datos del usuario de la sesión y el vocabulario en
- * primera persona ("Mi presupuesto", "Mi aportación").
+ * contrato), pero con los datos del usuario de la sesión. La estructura y el
+ * lenguaje son neutros en las dos áreas; los rótulos solo se separan cuando la
+ * cifra significa algo distinto (la cuota propia no es lo aportado a lo común).
  */
 export const adaptadorIndividual: ContextoCuenta = {
   variante: 'individual',
@@ -74,14 +75,15 @@ export const adaptadorIndividual: ContextoCuenta = {
 
     // Mismo TIPO de información que la cuenta conjunta: el anillo, la cifra que
     // lleva debajo y el aviso giran siempre en torno al PRESUPUESTO del mes, no a
-    // la cuota. Cada cuenta enseña sus propios números ("Mi presupuesto" aquí, el
-    // compartido en la conjunta), pero lo que se informa es lo mismo. Antes, sin
-    // presupuesto propio, la individual saltaba a "Mi cuota" y rompía la paridad.
+    // la cuota. Cada cuenta enseña sus propios números (el presupuesto propio
+    // aquí, el compartido en la conjunta), pero lo que se informa es lo mismo.
+    // Antes, sin presupuesto propio, la individual saltaba a la cuota y rompía la
+    // paridad.
     const sobrePresupuesto =
       resumen.restantePresupuesto != null && resumen.restantePresupuesto < 0;
     const hayPresupuesto = resumen.presupuesto != null;
 
-    // Sin presupuesto (aún sin fijar) el anillo mide lo gastado sobre mi cuota,
+    // Sin presupuesto (aún sin fijar) el anillo mide lo gastado sobre la cuota,
     // igual que en la conjunta mide `gastado / aportado`: si un gasto no bajara
     // la barra en una de las dos cuentas, la paridad se rompería en la cifra que
     // el usuario usa para decidir.
@@ -93,9 +95,9 @@ export const adaptadorIndividual: ContextoCuenta = {
     return {
       titulo: hayMes
         ? `${nombreMes(resumen.mes)} ${resumen.anio}`
-        : individual.sinMesAbierto,
+        : inicio.sinMesAbierto,
       hayDatos: hayMes,
-      mensajeSinDatos: individual.sinMesAbierto,
+      mensajeSinDatos: inicio.sinDatos,
       anillo: {
         porcentaje: hayPresupuesto
           ? (resumen.porcentajePresupuesto ?? 0)
@@ -105,16 +107,17 @@ export const adaptadorIndividual: ContextoCuenta = {
           : literalesResumen.gastadoRing,
       },
       cifraAnillo: {
-        etiqueta: individual.miPresupuesto,
+        etiqueta: literalesResumen.presupuesto,
         valor: resumen.presupuesto,
       },
       tarjetas: [
         {
           variante: 'aportado',
-          // MI cuota (sueldo x porcentaje), no el bruto: es el mismo número que
-          // mide el anillo del que salen `gastado` y `disponible`. Con el bruto
-          // aquí, las tres tarjetas de la pantalla no cuadraban entre sí.
-          etiqueta: individual.miAportacion,
+          // La cuota (sueldo x porcentaje propio), no el bruto: es el mismo
+          // número que mide el anillo del que salen `gastado` y `disponible`.
+          // Se rotula "Cuota", no "Aportado": en la conjunta "Aportado" es lo
+          // que va al bote común, que es justo el complemento de esta cifra.
+          etiqueta: literalesResumen.cuota,
           importe: resumen.cuota,
         },
         {
@@ -212,7 +215,7 @@ export const adaptadorIndividual: ContextoCuenta = {
     if (!mes) {
       return {
         variante: 'individual',
-        sinMes: individual.sinMesAbierto,
+        sinMes: aportar.sinMesAbierto,
         mes: null,
         usuarios: [],
         aportaciones: [],
@@ -220,10 +223,10 @@ export const adaptadorIndividual: ContextoCuenta = {
       };
     }
 
-    // `miAportacion` y `presupuesto` se filtran al usuario de la sesión: la
+    // `aportacion` y `presupuesto` se filtran al usuario de la sesión: la
     // privacidad la garantiza el `usuarioId` owner-first del repositorio, no el
     // componente. El array llega con 1 elemento, como en la conjunta llega con 2.
-    const [miAportacion, presupuesto] = await Promise.all([
+    const [aportacion, presupuesto] = await Promise.all([
       aportacionRepository.findByMesAndUsuario(mes.id, user.id),
       presupuestoIndividualRepository.findByMes(user.id, mes.id),
     ]);
@@ -233,7 +236,7 @@ export const adaptadorIndividual: ContextoCuenta = {
       sinMes: null,
       mes,
       usuarios: [user],
-      aportaciones: miAportacion ? [miAportacion] : [],
+      aportaciones: aportacion ? [aportacion] : [],
       presupuestoIndividual: presupuesto,
     };
   },
@@ -318,11 +321,12 @@ export const adaptadorIndividual: ContextoCuenta = {
         estado: h.permisos.estado,
         esDeficit: h.resumen.ahorro != null && h.resumen.ahorro < 0,
         columnas: [
-          // MI cuota (sueldo x porcentaje), igual que la carta "aportado" de la
-          // cuenta conjunta. Va en la misma columna para que las dos áreas se
-          // puedan leer en vertical sin tener que saber qué área estás mirando.
+          // La cuota propia (sueldo x porcentaje individual). Va en la misma
+          // columna que "Aportado" en la conjunta para que las dos áreas se lean
+          // en vertical, pero con su propio rótulo: son lados opuestos del
+          // reparto y no deben llamarse igual.
           {
-            etiqueta: individual.miAportacion,
+            etiqueta: literalesResumen.cuota,
             valor: h.resumen.cuota,
             variante: 'aportado',
           },
@@ -335,7 +339,7 @@ export const adaptadorIndividual: ContextoCuenta = {
             // PARIDAD: el presupuesto es una de las cuatro columnas del resumen
             // conjunto y aquí es un tope por persona. Que la tarjeta sea la misma
             // no basta para que la cifra esté: tiene que entrar en el modelo.
-            etiqueta: individual.miPresupuesto,
+            etiqueta: literalesResumen.presupuesto,
             valor: h.resumen.presupuesto,
             variante: 'neutro',
           },
@@ -380,9 +384,9 @@ export const adaptadorIndividual: ContextoCuenta = {
     return derivarDetalleMesVista({
       cifras: cifrasDeResumenIndividual(resumenMes),
       rotulos: {
-        aportacion: individual.miAportacion,
+        aportacion: literalesResumen.cuota,
         gastado: literalesResumen.gastado,
-        presupuesto: individual.miPresupuesto,
+        presupuesto: literalesResumen.presupuesto,
         saldo: literalesResumen.ahorro,
         deficit: literalesResumen.deficit,
       },

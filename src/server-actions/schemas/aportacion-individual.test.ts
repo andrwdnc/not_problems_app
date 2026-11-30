@@ -3,7 +3,7 @@ import {
   sueldoIndividualSchema,
   porcentajeIndividualSchema,
 } from './aportacion-individual';
-import { aportacionErrores, individualErrores } from '@/literals';
+import { aportacionErrores, validacionesComunes } from '@/literals';
 
 describe('sueldoIndividualSchema', () => {
   it('acepta mesId + sueldo y convierte a céntimos', () => {
@@ -27,7 +27,7 @@ describe('sueldoIndividualSchema', () => {
     if (!resultado.success) {
       expect(
         resultado.error.issues.some(
-          (i) => i.message === individualErrores.campoNoPermitido,
+          (i) => i.message === validacionesComunes.campoNoPermitido,
         ),
       ).toBe(true);
     }
@@ -135,7 +135,7 @@ describe('porcentajeIndividualSchema (rango acordado: 10 <= % <= 90)', () => {
     if (!resultado.success) {
       expect(
         resultado.error.issues.some(
-          (i) => i.message === individualErrores.campoNoPermitido,
+          (i) => i.message === validacionesComunes.campoNoPermitido,
         ),
       ).toBe(true);
     }

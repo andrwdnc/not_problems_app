@@ -11,10 +11,10 @@ import type { CifrasMes } from './cifras-mes';
  * de vuelta.
  *
  * Lo que esta pantalla pinta SIEMPRE, en las dos áreas y en el mismo orden:
- *   1. aportación (Aportado / Mi sueldo)
+ *   1. aportación (Aportado en la conjunta, Cuota en la individual)
  *   2. gastado
  *   3. presupuesto
- *   4. saldo (Ahorro / Disponible), que puede ser déficit
+ *   4. saldo (Ahorro), que puede ser déficit
  *
  * Esa lista la construye `derivarDetalleMesVista`, no el componente: así el orden
  * y la presencia de la quinta carta son comprobables con un test, sin renderizar.
@@ -39,7 +39,7 @@ export type TonoCartaDetalle =
   | 'saldo';
 
 export interface CartaDetalleMesVista {
-  /** Rótulo ya resuelto (cada área usa su propio vocabulario). */
+  /** Rótulo ya resuelto por el adaptador. */
   etiqueta: string;
   /** Importe en céntimos; `null` = aún no fijado y se pinta el marcador vacío. */
   valor: number | null;
@@ -89,9 +89,9 @@ export interface DetalleMesVista {
 
 /**
  * Derivación PURA del detalle de mes. Las dos áreas de cuenta la llaman con SUS
- * cifras ya normalizadas (`CifrasMes`) y SUS rótulos, y sale una sola lista de
- * cartas: la estructura de la pantalla no puede separarse porque solo existe en
- * este archivo.
+ * cifras ya normalizadas (`CifrasMes`) y sus rótulos (que solo difieren donde la
+ * cifra significa algo distinto), y sale una sola lista de cartas: la estructura
+ * de la pantalla no puede separarse porque solo existe en este archivo.
  *
  * Nada aquí consulta la base de datos ni decide permisos: eso llega resuelto. Solo
  * traduce datos en la forma exacta que el markup necesita (rótulos, presencia de
@@ -99,12 +99,12 @@ export interface DetalleMesVista {
  */
 
 export interface RotulosDetalleMes {
-  /** "Aportado" en la conjunta, "Mi aportación" en la individual. */
+  /** "Aportado" en la conjunta, "Cuota" en la individual. */
   aportacion: string;
   gastado: string;
-  /** "Presupuesto" / "Mi presupuesto". */
+  /** "Presupuesto" en las dos áreas. */
   presupuesto: string;
-  /** "Ahorro" / "Disponible": el rótulo neutro del saldo. */
+  /** "Ahorro": el rótulo neutro del saldo. */
   saldo: string;
   /** "Déficit" en las dos áreas: el mismo término para el mismo hecho. */
   deficit: string;

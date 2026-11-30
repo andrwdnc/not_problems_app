@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { aportacionErrores, authErrores, gastosErrores, individualErrores } from '@/literals';
+import { aportacionErrores, authErrores, gastosErrores } from '@/literals';
 
 // Núcleo de los tests: las acciones individuales orquestan (sesión -> esquema
 // -> reglas/repositorio -> auditoría -> revalidación). Los límites con I/O se

@@ -92,13 +92,13 @@ export function AportarForm({
   const [presupuestoValor, setPresupuestoValor] = useState('');
 
   /**
-   * Aviso en vivo de la cuenta individual: el número que se teclea es MI
-   * porcentaje, así que se muestra qué porcentaje efectivo quedará para la
-   * cuenta común (el complemento que se va a almacenar). Solo en esta variante
-   * y solo con una cifra parseable: una mitad de escritura ("4") no avisa para
-   * no parpadear por cada carácter.
+   * Aviso en vivo de la cuenta individual: el número que se teclea es el
+   * porcentaje propio, así que se muestra qué porcentaje efectivo quedará para
+   * la cuenta común (el complemento que se va a almacenar). Solo en esta
+   * variante y solo con una cifra parseable: una mitad de escritura ("4") no
+   * avisa para no parpadear por cada carácter.
    */
-  const porcentajeConjuntaPrevisto = useMemo<string | null>(() => {
+  const porcentajeCompartidoPrevisto = useMemo<string | null>(() => {
     if (variante !== 'individual') return null;
     const numero = numeroDecimalDesdeCadena(porcentajeValor);
     const compartido = calcularPorcentajeCompartido(numero);
@@ -218,8 +218,9 @@ export function AportarForm({
     try {
       // Ambas áreas fijan el MISMO porcentaje compartido del mes, PERO cada una
       // teclea su lado: la conjunta manda el % de lo común tal cual y la
-      // individual manda MI %, que el SERVIDOR traduce (100 − v) antes de
-      // almacenar. Aquí nadie invierte nada: solo cambia a qué acción se pide.
+      // individual manda el porcentaje propio, que el SERVIDOR traduce (100 − v)
+      // antes de almacenar. Aquí nadie invierte nada: solo cambia a qué acción se
+      // pide.
       const resultado =
         variante === 'individual'
           ? await fijarPorcentajeIndividual({ mesId: mes.id, porcentaje })
@@ -310,11 +311,11 @@ export function AportarForm({
         //
         // `aportacion.importeAportado` es sueldo × % COMPARTIDO: lo que va a la
         // cuenta común. En la conjunta eso es justo lo que quiere decir la
-        // tarjeta. En la individual no: toda el área se mide contra MI cuota
-        // (sueldo × complemento `100 − compartido`), la tarjeta de porcentaje de
-        // abajo enseña el complemento y el Inicio/histórico pintan `cuota`. Con
-        // el número guardado, la pantalla se contradecía a sí misma: 45 % arriba,
-        // 773,85 € (el 55 % de lo común) abajo.
+        // tarjeta. En la individual no: toda el área se mide contra la cuota
+        // propia (sueldo × complemento `100 − compartido`), la tarjeta de
+        // porcentaje de abajo enseña el complemento y el Inicio/histórico pintan
+        // `cuota`. Con el número guardado, la pantalla se contradecía a sí misma:
+        // 45 % arriba, 773,85 € (el 55 % de lo común) abajo.
         //
         // Se deriva con las MISMAS reglas puras que el resumen individual
         // (`calcularPorcentajeIndividual` + `calcularImporte`), así que el
@@ -354,7 +355,11 @@ export function AportarForm({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-brand-muted">{aportar.importeAportado}</p>
+                  <p className="text-xs text-brand-muted">
+                    {variante === 'individual'
+                      ? aportar.cuota
+                      : aportar.importeAportado}
+                  </p>
                   <p className="font-mono text-lg font-semibold text-brand-primary">
                     {importeAPintar != null
                       ? formatCurrency(importeAPintar)
@@ -400,8 +405,8 @@ export function AportarForm({
       <Card className="border-brand-primary/30 bg-brand-pale/40">
         <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand-navy">
           {variante === 'individual'
-            ? aportar.porcentajeMiCuenta
-            : aportar.porcentajeAportacion}
+            ? aportar.porcentajePropio
+            : aportar.porcentajeCompartido}
           {mes.porcentaje != null && <Lock size={14} className="text-brand-muted" />}
         </h3>
         {mes.porcentaje != null ? (
@@ -418,14 +423,15 @@ export function AportarForm({
             }}
           >
             <Input
-              id={variante === 'individual' ? 'porcentaje-individual' : 'porcentaje-conjunta'}
+              id="porcentaje"
               // En la conjunta se pide el % de lo común; en la individual se
-              // pide MI % (el servidor lo traduce al compartido, ver
-              // `fijarPorcentajeIndividual`).
+              // pide el porcentaje propio (el servidor lo traduce al compartido,
+              // ver `fijarPorcentajeIndividual`). El rótulo lo dice para que el
+              // mismo campo no signifique dos cosas con la misma etiqueta.
               label={
                 variante === 'individual'
-                  ? aportar.porcentajeMiCuenta
-                  : aportar.porcentajeUnico
+                  ? aportar.porcentajePropio
+                  : aportar.porcentajeCompartido
               }
               name="porcentaje"
               type="text"
@@ -437,9 +443,9 @@ export function AportarForm({
               placeholder="50"
               required
             />
-            {porcentajeConjuntaPrevisto != null && (
+            {porcentajeCompartidoPrevisto != null && (
               <p className="mt-2 text-center text-xs text-brand-muted">
-                {aportar.porcentajeConjuntaPreview(porcentajeConjuntaPrevisto)}
+                {aportar.porcentajeCompartidoPreview(porcentajeCompartidoPrevisto)}
               </p>
             )}
             <Button
@@ -494,7 +500,7 @@ export function AportarForm({
             }}
           >
             <Input
-              id="presupuesto-conjunta"
+              id="presupuesto"
               label={aportar.presupuestoUnicoMes}
               name="presupuesto"
               type="text"

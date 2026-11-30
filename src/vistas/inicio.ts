@@ -21,7 +21,10 @@ export type VarianteEstado = 'aportado' | 'gastado' | 'ahorro';
 
 export interface TarjetaEstadoVista {
   variante: VarianteEstado;
-  /** Rótulo ya resuelto (cada área usa su propio vocabulario). */
+  /**
+   * Rótulo ya resuelto por el adaptador ("Aportado" en la conjunta, "Cuota" en
+   * la individual; el resto son iguales en las dos áreas).
+   */
   etiqueta: string;
   /** Importe en céntimos; `null` = aún no se sabe y se pinta el marcador vacío. */
   importe: number | null;

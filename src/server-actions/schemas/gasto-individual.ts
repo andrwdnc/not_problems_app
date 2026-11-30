@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CATEGORIAS } from '@/domain/value-objects/Categoria';
 import { importeDesdeCadena, esImporteValido } from '@/domain/value-objects/ImporteMoneda';
-import { gastoValidaciones, individualErrores } from '@/literals';
+import { gastoValidaciones, validacionesComunes } from '@/literals';
 
 const categoriaEnum = z.enum(CATEGORIAS);
 
@@ -26,7 +26,7 @@ export const gastoIndividualSchema = z
     esRecurrente: z.boolean().default(false),
     pagoPrevistoId: z.string().uuid().optional(),
   })
-  .strict(individualErrores.campoNoPermitido);
+  .strict(validacionesComunes.campoNoPermitido);
 
 export const editarGastoIndividualSchema = z
   .object({
@@ -39,13 +39,13 @@ export const editarGastoIndividualSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, gastoValidaciones.fechaInvalida),
     esRecurrente: z.boolean().default(false),
   })
-  .strict(individualErrores.campoNoPermitido);
+  .strict(validacionesComunes.campoNoPermitido);
 
 export const eliminarGastoIndividualSchema = z
   .object({
     id: z.string().uuid(),
   })
-  .strict(individualErrores.campoNoPermitido);
+  .strict(validacionesComunes.campoNoPermitido);
 
 export type GastoIndividualInput = z.infer<typeof gastoIndividualSchema>;
 export type EditarGastoIndividualInput = z.infer<typeof editarGastoIndividualSchema>;
