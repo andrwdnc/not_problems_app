@@ -10,6 +10,7 @@ const {
   porcentajeCoreMock,
   findOrCreateMock,
   mesFindByIdMock,
+  mesActualMock,
   gastoIndividualFindByIdMock,
   gastoIndividualCreateMock,
   gastoIndividualUpdateMock,
@@ -24,6 +25,7 @@ const {
   porcentajeCoreMock: vi.fn(),
   findOrCreateMock: vi.fn(),
   mesFindByIdMock: vi.fn(),
+  mesActualMock: vi.fn(),
   gastoIndividualFindByIdMock: vi.fn(),
   gastoIndividualCreateMock: vi.fn(),
   gastoIndividualUpdateMock: vi.fn(),
@@ -56,10 +58,14 @@ vi.mock('./repositories', () => ({
     fijarSiNoExiste: presupuestoFijarSiNoExisteMock,
   },
 }));
+vi.mock('./queries', () => ({
+  obtenerMesActual: mesActualMock,
+}));
 
 import {
   crearGastoIndividual,
   editarGastoIndividual,
+  editarSueldoIndividual,
   fijarSueldoIndividual,
   fijarPorcentajeIndividual,
   fijarPresupuestoIndividual,
@@ -386,5 +392,85 @@ describe('fijarPresupuestoIndividual (IA-4, paridad con la conjunta)', () => {
       error: aportacionErrores.presupuestoYaFijado,
     });
     expect(auditarMovimientoMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('editarSueldoIndividual (área individual)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sin sesión devuelve noAutenticado sin persistir', async () => {
+    getCurrentUserIdMock.mockResolvedValue(null);
+
+    const resultado = await editarSueldoIndividual({
+      mesId,
+      sueldo: '2500',
+    });
+
+    expect(resultado).toEqual({ ok: false, error: authErrores.noAutenticado });
+    expect(sueldoCoreMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza editar un mes que no es el actual', async () => {
+    getCurrentUserIdMock.mockResolvedValue('u1');
+    mesActualMock.mockResolvedValue({ id: 'otro-mes-id' });
+
+    const resultado = await editarSueldoIndividual({
+      mesId,
+      sueldo: '2500',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.mesNoEncontrado,
+    });
+    expect(sueldoCoreMock).not.toHaveBeenCalled();
+  });
+
+  it('edita el sueldo del mes actual con dueño de la sesión y revalida ambas áreas', async () => {
+    getCurrentUserIdMock.mockResolvedValue('u1');
+    mesActualMock.mockResolvedValue({ id: mesId });
+    sueldoCoreMock.mockResolvedValue({
+      ok: true,
+      data: { id: 'a1', sueldo: 300000, importeAportado: 90000 },
+    });
+
+    const resultado = await editarSueldoIndividual({
+      mesId,
+      sueldo: '3000',
+    });
+
+    expect(resultado.ok).toBe(true);
+    // actorId === usuarioObjetivo === sesión (IA-4).
+    expect(sueldoCoreMock).toHaveBeenCalledWith(
+      'u1',
+      'u1',
+      { mesId, sueldo: 300000 },
+      true, // permitirEdicion
+    );
+    // Revalida el área individual y la conjunta (ambas leen importe_aportado).
+    expect(revalidatePathMock).toHaveBeenCalledWith('/individual/aportar');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/individual/inicio');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/individual/historico');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/inicio');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/aportar');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/historico');
+  });
+
+  it('rechaza sueldo no positivo con el literal de la conjunta', async () => {
+    getCurrentUserIdMock.mockResolvedValue('u1');
+    mesActualMock.mockResolvedValue({ id: mesId });
+
+    const resultado = await editarSueldoIndividual({
+      mesId,
+      sueldo: '0',
+    });
+
+    expect(resultado.ok).toBe(false);
+    if (!resultado.ok) {
+      expect(resultado.error).toContain(aportacionErrores.sueldoPositivo);
+    }
+    expect(sueldoCoreMock).not.toHaveBeenCalled();
   });
 });

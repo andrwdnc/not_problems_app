@@ -178,11 +178,13 @@ export const aportar = {
   titulo: 'Aportes y presupuesto',
   sueldoIntegro: 'Sueldo íntegro',
   guardarSueldo: 'Guardar sueldo',
+  actualizarSueldo: 'Actualizar sueldo',
   errorGuardarSueldo: 'Error al guardar el sueldo. Inténtalo de nuevo.',
   importeAportado: 'Importe aportado',
   pendientePorcentaje: '— pendiente de porcentaje',
   fijo: 'Fijo',
   pendiente: 'Pendiente',
+  editables: 'Editable',
   /** La conjunta teclea el % que va a la cuenta común. */
   porcentajeCompartido: 'Porcentaje compartido',
   /** La individual teclea su propia parte; el servidor guarda el complemento. */
@@ -205,7 +207,7 @@ export const aportar = {
   fijadoPor: (username: string, fecha: string) => `Fijado por ${username} el ${fecha}`,
   totalCuentaConjunta: 'Total cuenta conjunta',
   notaInamovible:
-    'El sueldo, el porcentaje y el presupuesto de gastos son inamovibles una vez guardados.',
+    'El sueldo del mes actual se puede editar cuando quieras: cámbialo y el importe aportado, el ahorro y el resto de la app se recalculan solos. El porcentaje y el presupuesto de gastos siguen inamovibles una vez guardados.',
   sinMesAbierto: 'No hay un mes abierto todavía.',
 };
 

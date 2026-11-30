@@ -115,9 +115,9 @@ export const adaptadorIndividual: ContextoCuenta = {
           variante: 'aportado',
           // La cuota (sueldo x porcentaje propio), no el bruto: es el mismo
           // número que mide el anillo del que salen `gastado` y `disponible`.
-          // Se rotula "Cuota", no "Aportado": en la conjunta "Aportado" es lo
-          // que va al bote común, que es justo el complemento de esta cifra.
-          etiqueta: literalesResumen.cuota,
+          // Se rotula "Aportado" para mantener coherencia con la cuenta
+          // conjunta: en ambas áreas es la cifra de entrada de dinero del mes.
+          etiqueta: literalesResumen.aportado,
           importe: resumen.cuota,
         },
         {
@@ -321,12 +321,11 @@ export const adaptadorIndividual: ContextoCuenta = {
         estado: h.permisos.estado,
         esDeficit: h.resumen.ahorro != null && h.resumen.ahorro < 0,
         columnas: [
-          // La cuota propia (sueldo x porcentaje individual). Va en la misma
-          // columna que "Aportado" en la conjunta para que las dos áreas se lean
-          // en vertical, pero con su propio rótulo: son lados opuestos del
-          // reparto y no deben llamarse igual.
+          // El importe aportado (cuota propia en la individual). Va en la
+          // misma columna que "Aportado" en la conjunta y con el mismo rótulo
+          // para que las dos áreas sean coherentes verticalmente.
           {
-            etiqueta: literalesResumen.cuota,
+            etiqueta: literalesResumen.aportado,
             valor: h.resumen.cuota,
             variante: 'aportado',
           },
@@ -384,7 +383,7 @@ export const adaptadorIndividual: ContextoCuenta = {
     return derivarDetalleMesVista({
       cifras: cifrasDeResumenIndividual(resumenMes),
       rotulos: {
-        aportacion: literalesResumen.cuota,
+        aportacion: literalesResumen.aportado,
         gastado: literalesResumen.gastado,
         presupuesto: literalesResumen.presupuesto,
         saldo: literalesResumen.ahorro,

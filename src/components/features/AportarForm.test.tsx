@@ -19,12 +19,14 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/server-actions/aportaciones-actions', () => ({
   fijarSueldo: vi.fn(),
+  editarSueldo: vi.fn(),
   fijarPorcentaje: vi.fn(),
   fijarPresupuesto: vi.fn(),
 }));
 
 vi.mock('@/server-actions/individual-actions', () => ({
   fijarSueldoIndividual: vi.fn(),
+  editarSueldoIndividual: vi.fn(),
   fijarPorcentajeIndividual: vi.fn(),
   fijarPresupuestoIndividual: vi.fn(),
 }));
@@ -120,15 +122,17 @@ describe('AportarForm', () => {
         />,
       );
 
-      // En una tarjeta con el sueldo ya fijado, el rótulo aparece como texto
-      // plano (`<p>`), no como etiqueta de input, así que es único.
-      expect(
-        screen.getByText(textoExacto(formatCurrency(200000))),
-      ).toBeInTheDocument();
+      // El sueldo fijado se muestra como valor del input (editable), no como
+      // texto plano. Se busca el input por su etiqueta y se comprueba su valor.
+      const inputsSueldo = screen.getAllByLabelText(
+        aportarLiterales.sueldoIntegro,
+      ) as HTMLInputElement[];
+      // ana es el primer usuario y tiene sueldo 200000 céntimos = "2000,00".
+      expect(inputsSueldo[0].value).toBe('2000,00');
       expect(
         screen.getAllByText(textoExacto(formatCurrency(60000))).length,
       ).toBeGreaterThan(0);
-      expect(screen.getByText(aportarLiterales.importeAportado)).toBeInTheDocument();
+      expect(screen.getAllByText(aportarLiterales.importeAportado)).toHaveLength(2);
     });
 
     it('renderiza un formulario de sueldo por usuario pendiente', () => {
@@ -140,12 +144,11 @@ describe('AportarForm', () => {
         />,
       );
 
-      // ana ya tiene sueldo (muestra la cifra, sin formulario); beto no, así que
-      // es el único con input. Ese 1:1 es lo que permite al componente compartido
-      // pintar 2 tarjetas en la conjunta y 1 en la individual sin lógica extra.
+      // Ambos usuarios tienen formulario de sueldo (el de ana ya tiene valor,
+      // el de beto está vacío): cada uno puede editar/guardar su sueldo.
       expect(
         screen.getAllByRole('textbox', { name: aportarLiterales.sueldoIntegro }),
-      ).toHaveLength(1);
+      ).toHaveLength(2);
     });
 
     it('incluye la tarjeta de presupuesto', () => {
@@ -455,17 +458,22 @@ describe('AportarForm', () => {
           aportaciones={[APORTACION('a1', 'u1', 200000, null)]}
         />,
       );
+      // Dos usuarios = dos avisos de "pendiente de porcentaje".
       expect(
-        screen.getByText(aportarLiterales.pendientePorcentaje),
-      ).toBeInTheDocument();
+        screen.getAllByText(aportarLiterales.pendientePorcentaje),
+      ).toHaveLength(2);
 
-      // Con el mismo sueldo y porcentaje ya fijado, la Server Action devuelve la
-      // aportación recalculada y el componente la pinta sin tocar nada más.
+      // Con el mismo sueldo y porcentaje ya fijado para ambos usuarios, la
+      // Server Action devuelve las aportaciones recalculadas y el componente las
+      // pinta sin tocar nada más.
       rerender(
         <AportarForm
           mes={MES(30)}
           usuarios={USUARIOS}
-          aportaciones={[APORTACION('a1', 'u1', 200000, 60000)]}
+          aportaciones={[
+            APORTACION('a1', 'u1', 200000, 60000),
+            APORTACION('a2', 'u2', 100000, 30000),
+          ]}
         />,
       );
       expect(
@@ -485,9 +493,10 @@ describe('AportarForm', () => {
         />,
       );
 
+      // Dos usuarios = dos avisos de "pendiente de porcentaje".
       expect(
-        screen.getByText(aportarLiterales.pendientePorcentaje),
-      ).toBeInTheDocument();
+        screen.getAllByText(aportarLiterales.pendientePorcentaje),
+      ).toHaveLength(2);
     });
 
     it('muestra la misma nota de inmutabilidad en las dos áreas', () => {

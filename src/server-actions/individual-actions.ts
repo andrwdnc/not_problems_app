@@ -22,6 +22,7 @@ import { calcularPorcentajeCompartido } from '@/domain/value-objects/Porcentaje'
 import { ventanaEdicionGastos } from '@/domain/rules/VentanaEdicionGastos';
 import { getCurrentUserId } from '@/server/auth';
 import { revalidarPantallas } from './revalidacion';
+import { obtenerMesActual } from './queries';
 import type {
   Aportacion,
   GastoIndividual,
@@ -337,6 +338,50 @@ export async function fijarSueldoIndividual(
   const { mesId, sueldo } = parsed.data;
 
   const resultado = await fijarSueldoCore(usuarioId, usuarioId, { mesId, sueldo });
+
+  if (resultado.ok) {
+    revalidarAmbasAreas();
+  }
+
+  return resultado;
+}
+
+/**
+ * Edita el sueldo del usuario de la sesión para el mes ACTUAL (individual).
+ * Solo se permite editar el sueldo; porcentaje y presupuesto siguen
+ * inmutables. Al cambiar el sueldo se recalcula `importe_aportado` si el
+ * porcentaje del mes ya está fijado.
+ *
+ * El mes actual se resuelve desde el servidor; el `mesId` del payload debe
+ * coincidir con él, de lo contrario se rechaza.
+ */
+export async function editarSueldoIndividual(
+  input: unknown,
+): Promise<ActionResult<Aportacion>> {
+  const usuarioId = await getCurrentUserId();
+  if (!usuarioId) {
+    return { ok: false, error: authErrores.noAutenticado };
+  }
+
+  const parsed = sueldoIndividualSchema.safeParse(input);
+  if (!parsed.success) {
+    return handleError(parsed.error);
+  }
+
+  const { mesId, sueldo } = parsed.data;
+
+  // Solo se puede editar el sueldo del mes actual.
+  const mesActual = await obtenerMesActual();
+  if (!mesActual || mesActual.id !== mesId) {
+    return { ok: false, error: aportacionErrores.mesNoEncontrado };
+  }
+
+  const resultado = await fijarSueldoCore(
+    usuarioId,
+    usuarioId,
+    { mesId, sueldo },
+    true, // permitirEdicion
+  );
 
   if (resultado.ok) {
     revalidarAmbasAreas();

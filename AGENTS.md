@@ -146,7 +146,8 @@ El Agente de IA debe velar por que estas reglas se cumplan al 100%:
    - **Traducción del input individual (punto único):** el formulario `/individual/aportar` pide **el porcentaje propio**, pero la columna almacena el compartido. La inversión `compartido = 100 − individuo` ocurre **una sola vez, en el servidor** (`fijarPorcentajeIndividual`, vía `calcularPorcentajeCompartido`); el cliente manda el valor tal cual. La lectura re-deriva el complemento solo para mostrar. Teclear 45 en la individual → almacena 55 → la individual muestra 45 y la conjunta 55.
 
 2. **Inmutabilidad de Sueldos, Porcentaje y Presupuesto:**
-   - Una vez fijado y guardado un `sueldo`, el `porcentaje` del mes o el `presupuesto` de gastos, no se pueden editar ni borrar (marca visual 🔒).
+   - Una vez fijado y guardado, el `porcentaje` del mes y el `presupuesto` de gastos **no se pueden editar ni borrar** (marca visual 🔒).
+   - El `sueldo` **sí se puede editar**, pero **solo del mes actual**. Al cambiarlo se recalcula `importe_aportado` y se refleja en toda la app (aportado, ahorro, anillo, histórico). La edición está cubierta por las Server Actions `editarSueldo` (conjunta) y `editarSueldoIndividual` (individual), que verifican que el mes sea el actual antes de escribir.
 
 3. **Cálculo Automático de `importe_aportado`:**
    - `importe_aportado = sueldo * (porcentaje / 100)`.

@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fijarSueldo, fijarPorcentaje, fijarPresupuesto } from '@/server-actions/aportaciones-actions';
+import { fijarSueldo, editarSueldo, fijarPorcentaje, fijarPresupuesto } from '@/server-actions/aportaciones-actions';
 import {
   fijarSueldoIndividual,
+  editarSueldoIndividual,
   fijarPorcentajeIndividual,
   fijarPresupuestoIndividual,
 } from '@/server-actions/individual-actions';
@@ -186,12 +187,18 @@ export function AportarForm({
     setMensaje(null);
     setEnviando(`sueldo:${usuarioId}`);
     try {
+      const aportacionExistente = aportacionPorUsuario.get(usuarioId);
+      const yaFijado = aportacionExistente?.sueldo != null;
       // En el área individual el dueño lo resuelve la Server Action desde la
       // sesión; aquí solo se le pasa el mes y el sueldo escrito.
       const resultado =
         variante === 'individual'
-          ? await fijarSueldoIndividual({ mesId: mes.id, sueldo })
-          : await fijarSueldo({ mesId: mes.id, usuarioId, sueldo });
+          ? await (yaFijado
+              ? editarSueldoIndividual({ mesId: mes.id, sueldo })
+              : fijarSueldoIndividual({ mesId: mes.id, sueldo }))
+          : await (yaFijado
+              ? editarSueldo({ mesId: mes.id, usuarioId, sueldo })
+              : fijarSueldo({ mesId: mes.id, usuarioId, sueldo }));
       if (!resultado.ok) {
         setMensaje(resultado.error);
         return;
@@ -305,22 +312,11 @@ export function AportarForm({
     <div className="space-y-4">
       {usuarios.map((usuario) => {
         const aportacion = aportacionPorUsuario.get(usuario.id);
-        const fijado = aportacion?.sueldo != null;
+        const yaFijado = aportacion?.sueldo != null;
 
-        // QUÉ SE PINTA EN "IMPORTE APORTADO".
-        //
-        // `aportacion.importeAportado` es sueldo × % COMPARTIDO: lo que va a la
-        // cuenta común. En la conjunta eso es justo lo que quiere decir la
-        // tarjeta. En la individual no: toda el área se mide contra la cuota
-        // propia (sueldo × complemento `100 − compartido`), la tarjeta de
-        // porcentaje de abajo enseña el complemento y el Inicio/histórico pintan
-        // `cuota`. Con el número guardado, la pantalla se contradecía a sí misma:
-        // 45 % arriba, 773,85 € (el 55 % de lo común) abajo.
-        //
-        // Se deriva con las MISMAS reglas puras que el resumen individual
-        // (`calcularPorcentajeIndividual` + `calcularImporte`), así que el
-        // resultado no puede divergir de lo que muestra el resto del área. Sin
-        // porcentaje fijado sigue saliendo "pendiente": no se inventa cifra.
+        // El sueldo del mes ACTUAL se puede editar: cuando ya hay uno guardado,
+        // el mismo formulario sirve para actualizarlo. El candado solo se mantiene
+        // en porcentaje y presupuesto (siguen inmutables).
         const importeAPintar =
           variante === 'individual'
             ? calcularImporte(
@@ -328,6 +324,7 @@ export function AportarForm({
                 calcularPorcentajeIndividual(mes.porcentaje),
               )
             : (aportacion?.importeAportado ?? null);
+
         return (
           <Card key={usuario.id}>
             <div className="mb-3 flex items-center gap-3">
@@ -337,67 +334,61 @@ export function AportarForm({
               <div className="flex-1">
                 <p className="font-semibold text-brand-ink">{usuario.username}</p>
               </div>
-              {fijado ? (
-                <Badge tone="muted">
-                  <Lock size={12} /> {aportar.fijo}
-                </Badge>
-              ) : (
-                <Badge tone="amber">{aportar.pendiente}</Badge>
-              )}
+              <Badge tone={yaFijado ? 'muted' : 'amber'}>
+                {yaFijado ? aportar.editables : aportar.pendiente}
+              </Badge>
             </div>
 
-            {fijado && aportacion ? (
-              <div className="space-y-2">
-                <div>
-                  <p className="text-xs text-brand-muted">{aportar.sueldoIntegro}</p>
-                  <p className="font-mono text-lg font-semibold text-brand-ink">
-                    {formatCurrency(aportacion.sueldo)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-brand-muted">
-                    {variante === 'individual'
-                      ? aportar.cuota
-                      : aportar.importeAportado}
-                  </p>
-                  <p className="font-mono text-lg font-semibold text-brand-primary">
-                    {importeAPintar != null
-                      ? formatCurrency(importeAPintar)
-                      : aportar.pendientePorcentaje}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <form
-                onSubmit={(evento) => {
-                  evento.preventDefault();
-                  void guardarSueldo(
-                    usuario.id,
-                    new FormData(evento.currentTarget),
-                  );
-                }}
-              >
+            <form
+              key={`sueldo-${usuario.id}-${aportacion?.sueldo ?? ''}`}
+              onSubmit={(evento) => {
+                evento.preventDefault();
+                void guardarSueldo(
+                  usuario.id,
+                  new FormData(evento.currentTarget),
+                );
+              }}
+            >
+              <div>
+                <p className="text-xs text-brand-muted">{aportar.sueldoIntegro}</p>
                 <Input
-                  id="sueldo-form"
+                  id={`sueldo-form-${usuario.id}`}
                   label={aportar.sueldoIntegro}
                   name="sueldo"
                   type="text"
                   inputMode="decimal"
                   autoComplete="off"
                   pattern="[0-9]*[.,]?[0-9]*"
+                  defaultValue={
+                    aportacion?.sueldo != null
+                      ? (aportacion.sueldo / 100).toFixed(2).replace('.', ',')
+                      : ''
+                  }
                   placeholder={formatos.importeEjemplo}
                   required
                 />
-                <Button
-                  type="submit"
-                  fullWidth
-                  className="mt-3"
-                  loading={enviando === `sueldo:${usuario.id}`}
-                >
-                  {aportar.guardarSueldo}
-                </Button>
-              </form>
-            )}
+              </div>
+              <div>
+                <p className="text-xs text-brand-muted">
+                  {variante === 'individual'
+                    ? aportar.cuota
+                    : aportar.importeAportado}
+                </p>
+                <p className="font-mono text-lg font-semibold text-brand-primary">
+                  {importeAPintar != null
+                    ? formatCurrency(importeAPintar)
+                    : aportar.pendientePorcentaje}
+                </p>
+              </div>
+              <Button
+                type="submit"
+                fullWidth
+                className="mt-3"
+                loading={enviando === `sueldo:${usuario.id}`}
+              >
+                {yaFijado ? aportar.actualizarSueldo : aportar.guardarSueldo}
+              </Button>
+            </form>
           </Card>
         );
       })}

@@ -20,26 +20,40 @@ import { aportacionErrores } from '@/literals';
  */
 
 /**
- * Guarda (o fija) el sueldo de `usuarioObjetivo` para un mes. Inmutable una vez
- * guardado. Si el porcentaje del mes ya está fijado, calcula y persiste
- * importe_aportado. `actorId` es quien realiza la operación (auditoría).
+ * Guarda (o fija) el sueldo de `usuarioObjetivo` para un mes.
+ *
+ * Si `permitirEdicion` es false (comportamiento por defecto, §5.2), el sueldo
+ * es inmutable una vez guardado. Si es true, se permite actualizar el sueldo
+ * existente y se recalcula `importe_aportado` cuando el porcentaje del mes ya
+ * está fijado. `actorId` es quien realiza la operación (auditoría).
  */
 export async function fijarSueldoCore(
   actorId: string,
   usuarioObjetivo: string,
   data: { mesId: string; sueldo: number },
+  permitirEdicion = false,
 ): Promise<ActionResult<Aportacion>> {
   const existente = await aportacionRepository.findByMesAndUsuario(
     data.mesId,
     usuarioObjetivo,
   );
-  // Inmutabilidad del sueldo (§5.2): una vez guardado no se puede modificar.
-  if (existente && existente.sueldo != null) {
+
+  let aportacion: Aportacion;
+  const esEdicion = existente != null && existente.sueldo != null;
+
+  // Inmutabilidad del sueldo (§5.2): si no se permite editar y ya hay sueldo,
+  // se rechaza.
+  if (esEdicion && !permitirEdicion) {
     return { ok: false, error: aportacionErrores.sueldoYaFijado };
   }
 
-  let aportacion: Aportacion;
-  if (existente) {
+  if (esEdicion) {
+    aportacion = await aportacionRepository.update(existente.id, {
+      sueldo: data.sueldo,
+    });
+  } else if (existente) {
+    // La fila existe pero sin sueldo (por ejemplo, creada por generación
+    // automática de mes): se rellena el sueldo.
     aportacion = await aportacionRepository.update(existente.id, {
       sueldo: data.sueldo,
     });
@@ -74,7 +88,7 @@ export async function fijarSueldoCore(
     usuarioId: actorId,
     entidad: 'aportaciones',
     entidadId: aportacion.id,
-    accion: existente ? 'editar' : 'crear',
+    accion: esEdicion ? 'editar' : 'crear',
     valorAnterior: existente ?? null,
     valorNuevo: aportacion,
   });
