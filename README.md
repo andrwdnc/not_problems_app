@@ -68,8 +68,9 @@ cambia el prefijo de la URL (`/conjunta/...` o `/individual/...`) y qué datos v
 7. **Consultar el Inicio**: anillo de progreso + tarjetas Aportado / Gastado /
    Ahorro (o Déficit).
 8. **Deudas**: en la pantalla de Gastos, apunta quién te debe dinero, cuánto y
-   desde cuándo ("Dani · Kebab · 8,00 €"). Marca el cobro con un toque y deshazlo
-   si te equivocas. No afecta al balance mensual: es solo un recordatorio.
+   desde cuándo ("Dani · Kebab · 8,00 €"). Marca el cobro con un toque: la deuda
+   desaparece de la lista y el cobro queda registrado en base de datos. No afecta
+   al balance mensual: es solo un recordatorio.
 9. **Histórico**: meses cerrados con su balance. El mes actual es totalmente
    editable; el mes anterior lo es hasta el día 5 inclusive (después solo admite
    altas nuevas); lo más antiguo es solo lectura.

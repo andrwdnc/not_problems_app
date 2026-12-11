@@ -27,7 +27,6 @@ import {
   cobrarDeudaIndividual,
   crearDeuda,
   eliminarDeuda,
-  deshacerCobroDeuda,
 } from '@/server-actions/deudas-actions';
 import { DeudasPendientes } from '@/components/features/DeudasPendientes';
 
@@ -151,11 +150,7 @@ describe('DeudasPendientes', () => {
     expect(cobrarDeuda).not.toHaveBeenCalled();
   });
 
-  it('pliega las cobradas y permite deshacer el cobro', async () => {
-    vi.mocked(deshacerCobroDeuda).mockResolvedValue({
-      ok: true,
-      data: {} as never,
-    });
+  it('no muestra las deudas ya cobradas', () => {
     render(
       <DeudasPendientes
         deudas={vista([PENDIENTE], [COBRADA])}
@@ -163,15 +158,8 @@ describe('DeudasPendientes', () => {
       />,
     );
 
-    expect(screen.queryByText(L.cobradaEl('10/01/2027'))).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: L.cobradas(1) }));
-    expect(screen.getByText(L.cobradaEl('10/01/2027'))).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText(L.deshacer));
-    await waitFor(() =>
-      expect(deshacerCobroDeuda).toHaveBeenCalledWith({ id: 'c1' }),
-    );
+    expect(screen.getByText('Dani · Kebab')).toBeInTheDocument();
+    expect(screen.queryByText('Laura · Cine')).not.toBeInTheDocument();
   });
 
   it('elimina una deuda tras confirmar en el diálogo', async () => {

@@ -2,16 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  HandCoins,
-  Pencil,
-  Plus,
-  Trash2,
-  Undo2,
-} from 'lucide-react';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -26,8 +17,6 @@ import {
   cobrarDeudaIndividual,
   crearDeuda,
   crearDeudaIndividual,
-  deshacerCobroDeuda,
-  deshacerCobroDeudaIndividual,
   editarDeuda,
   editarDeudaIndividual,
   eliminarDeuda,
@@ -44,7 +33,10 @@ interface Props {
  *
  * Es informativo: no suma ni resta del balance del mes y por eso se pinta
  * también cuando no hay mes abierto. Se queda en lo mínimo — apuntar, cobrar,
- * deshacer y borrar — siguiendo el lenguaje visual de `PagosPrevistosMes`.
+ * editar y borrar — siguiendo el lenguaje visual de `PagosPrevistosMes`.
+ *
+ * Al cobrar, la deuda desaparece de la lista: el cobro queda guardado en base
+ * de datos (`fecha_pago`) pero la app no muestra las cobradas.
  */
 export function DeudasPendientes({ deudas, variante }: Props) {
   const router = useRouter();
@@ -60,14 +52,11 @@ export function DeudasPendientes({ deudas, variante }: Props) {
   const [enviando, setEnviando] = useState(false);
 
   const [cobrandoId, setCobrandoId] = useState<string | null>(null);
-  const [deshaciendoId, setDeshaciendoId] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
   const [aEliminar, setAEliminar] = useState<DeudaVista | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
-
-  const [cobradasAbiertas, setCobradasAbiertas] = useState(false);
 
   function abrirNueva() {
     setEditando(null);
@@ -145,27 +134,6 @@ export function DeudasPendientes({ deudas, variante }: Props) {
     }
   }
 
-  async function deshacer(deuda: DeudaVista) {
-    if (deshaciendoId) return;
-    setDeshaciendoId(deuda.id);
-    setErrorAccion(null);
-    try {
-      const resultado = esIndividual
-        ? await deshacerCobroDeudaIndividual({ id: deuda.id })
-        : await deshacerCobroDeuda({ id: deuda.id });
-
-      if (!resultado.ok) {
-        setErrorAccion(resultado.error);
-        return;
-      }
-      router.refresh();
-    } catch {
-      setErrorAccion(deudasErrores.errorDeshacer);
-    } finally {
-      setDeshaciendoId(null);
-    }
-  }
-
   async function confirmarEliminar() {
     const deuda = aEliminar;
     if (!deuda || eliminando) return;
@@ -189,13 +157,10 @@ export function DeudasPendientes({ deudas, variante }: Props) {
     }
   }
 
-  const hayDeudas = deudas.pendientes.length > 0 || deudas.cobradas.length > 0;
-
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-brand-navy">
-          <HandCoins size={18} className="text-brand-primary" />
+        <h2 className="text-base font-semibold text-brand-navy">
           {L.titulo}
         </h2>
         <button
@@ -216,7 +181,7 @@ export function DeudasPendientes({ deudas, variante }: Props) {
         </p>
       )}
 
-      {!hayDeudas && !formAbierto && (
+      {deudas.pendientes.length === 0 && !formAbierto && (
         <Card className="p-4">
           <p className="text-sm text-brand-muted">{L.sinPendientes}</p>
         </Card>
@@ -324,65 +289,6 @@ export function DeudasPendientes({ deudas, variante }: Props) {
             </Button>
           </div>
         </Card>
-      )}
-
-      {deudas.cobradas.length > 0 && (
-        <div className="space-y-2">
-          <button
-            onClick={() => setCobradasAbiertas((v) => !v)}
-            className="flex w-full items-center justify-between rounded-xl px-1 py-1 text-xs font-medium text-brand-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-            aria-expanded={cobradasAbiertas}
-          >
-            {L.cobradas(deudas.cobradas.length)}
-            {cobradasAbiertas ? (
-              <ChevronUp size={14} />
-            ) : (
-              <ChevronDown size={14} />
-            )}
-          </button>
-
-          {cobradasAbiertas && (
-            <div className="space-y-2">
-              {deudas.cobradas.map((deuda) => (
-                <Card key={deuda.id} className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-brand-ink">
-                        {deuda.deudor} · {deuda.detalle}
-                      </p>
-                      <p className="text-xs text-financial-positive">
-                        {L.cobradaEl(deuda.fechaPagoTexto ?? '')}
-                      </p>
-                    </div>
-                    <p className="shrink-0 font-mono text-sm font-medium tabular-nums text-brand-muted">
-                      {formatCurrency(deuda.importe)}
-                    </p>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
-                    <button
-                      onClick={() => deshacer(deuda)}
-                      disabled={deshaciendoId === deuda.id}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-brand-pale px-3 text-xs font-medium text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:opacity-60"
-                    >
-                      <Undo2 size={14} />
-                      {deshaciendoId === deuda.id ? L.deshaciendo : L.deshacer}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setErrorEliminar(null);
-                        setAEliminar(deuda);
-                      }}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-brand-muted hover:text-financial-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-financial-negative"
-                      aria-label={L.eliminar}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
       )}
 
       <p className="text-xs text-brand-muted">{L.nota}</p>

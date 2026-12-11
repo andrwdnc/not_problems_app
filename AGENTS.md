@@ -178,7 +178,7 @@ El Agente de IA debe velar por que estas reglas se cumplan al 100%:
 9. **Deudas fuera del balance mensual:**
    - `deudas` no tiene `mes_id` ni relación con `gastos`: **PROHIBIDO** sumarla en aportado/gastado/ahorro, en el anillo o en el histórico.
    - El estado se deriva de `fecha_pago` (`null` = pendiente); no se añade un booleano que pueda contradecirla. `fecha_pago` nunca es anterior a `fecha_deuda` (validación + `CHECK`).
-   - El cobro es de un toque con la fecha local del dispositivo; deshacerlo, editar la deuda y eliminarla son acciones válidas.
+   - El cobro es de un toque con la fecha local del dispositivo; la app solo muestra las pendientes. Las cobradas quedan en base de datos (`fecha_pago`) para consulta, sin apartado en la interfaz. Editar y eliminar siguen disponibles.
    - Dueño: `usuario_id = null` en la conjunta; el de la sesión en la individual (owner-first, esquemas `.strict()`). Se audita en `historico_movimientos` con `entidad = 'deudas'`.
 
 ---

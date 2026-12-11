@@ -168,7 +168,7 @@ igual o posterior a `fecha_deuda` (restricción `CHECK` en base de datos).
 ### 4.6 Deudas (dinero que te deben)
 - Una deuda se registra con **deudor, detalle, importe y fecha de la deuda**. El importe debe ser mayor que 0.
 - **No pertenece a ningún mes**: no afecta a aportado/gastado/ahorro, no aparece en el histórico y no le aplican las ventanas de edición de gastos. Es un recordatorio para no olvidar quién debe dinero.
-- Se marca como cobrada con **un toque**, usando la fecha local del dispositivo (hoy). También se puede **deshacer el cobro** si fue un error, editar la deuda o eliminarla.
+- Se marca como cobrada con **un toque**, usando la fecha local del dispositivo (hoy). Al cobrarla, la deuda **desaparece de la lista**: el cobro queda guardado en `fecha_pago` y es consultable en base de datos, pero la app no muestra un apartado de cobradas. Las pendientes se pueden editar o eliminar.
 - La fecha de cobro no puede ser anterior a la fecha de la deuda.
 - **Área conjunta:** las deudas se guardan con `usuario_id = null` y las ven los dos usuarios. **Área individual:** cada usuario ve solo las suyas (`usuario_id` derivado de la sesión; los esquemas `.strict()` rechazan un dueño enviado por el cliente).
 - Se auditan como el resto de entidades: crear, editar, cobrar, deshacer y eliminar escriben en `historico_movimientos` con `entidad = 'deudas'`.
@@ -237,7 +237,7 @@ Pantalla de apertura de la app, la más visitada.
 - Chips de categoría para filtrar (con scroll horizontal si no caben todas).
 - Gastos agrupados por fecha, más recientes primero: icono de categoría, detalle, categoría + quién lo registró, importe en coral, etiqueta "↻ Recurrente" cuando aplica.
 - Estado de edición visible por gasto: "editable" (verde) o "🔒 cerrado" (gris), según la regla 4.3.
-- Bloque informativo de **deudas ("Me deben")** al principio de la pantalla: quién te debe dinero, cuánto y desde cuándo, con un toque para marcarla cobrada. Se muestra **también sin mes abierto**, porque no forma parte de la contabilidad mensual (regla 4.6).
+- Bloque informativo de **deudas ("Me deben")** al principio de la pantalla: quién te debe dinero, cuánto y desde cuándo, con un toque para marcarla cobrada (desaparece de la lista y queda registrada en base de datos). Se muestra **también sin mes abierto**, porque no forma parte de la contabilidad mensual (regla 4.6).
 - Botón flotante "+" abajo a la derecha, alcanzable con el pulgar (uso a una mano).
 
 ### 6.4 Nuevo / editar gasto
