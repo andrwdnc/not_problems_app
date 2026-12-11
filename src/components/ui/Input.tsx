@@ -7,7 +7,7 @@ export function Input({
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       {label && (
         <label className="block text-sm font-medium text-brand-muted" htmlFor={id}>
           {label}

@@ -63,6 +63,43 @@ body {
   --bottom-nav-altura: 0px;
 }
 
+/*
+ * Inputs temporales (fecha, hora, mes…) en iOS/iPadOS.
+ *
+ * WebKit calcula mal `width: 100%` en estos controles cuando llevan padding:
+ * le AÑADE el padding al ancho del contenedor, así que el campo de "Fecha del
+ * gasto" se sale por la derecha de la tarjeta (bug de WebKit 301648). Además,
+ * la UI interna nativa impone un ancho mínimo que tampoco respeta el contenedor.
+ *
+ * `appearance: none` desactiva esa maquetación interna; el selector nativo de
+ * fecha sigue abriéndose al tocar y Safari no dibuja icono de calendario en
+ * estos campos, así que no se pierde ninguna afordancia. Se limita a iOS con
+ * `-webkit-touch-callout` (que Chrome y Firefox no soportan) para no alterar
+ * el resto de navegadores.
+ */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'],
+  input[type='datetime-local'],
+  input[type='month'],
+  input[type='time'],
+  input[type='week'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  input[type='date']::-webkit-date-and-time-value,
+  input[type='datetime-local']::-webkit-date-and-time-value,
+  input[type='month']::-webkit-date-and-time-value,
+  input[type='time']::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: left;
+  }
+}
+
 * {
   @apply border-brand-border;
   scrollbar-width: none;
