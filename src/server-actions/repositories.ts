@@ -5,6 +5,8 @@ export {
   aportacionRepository,
   gastoRepository,
   gastoIndividualRepository,
+  deudaRepository,
+  deudaIndividualRepository,
   historicoRepository,
   usuarioRepository,
   authIntentosRepository,

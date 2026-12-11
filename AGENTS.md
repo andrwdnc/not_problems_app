@@ -175,6 +175,12 @@ El Agente de IA debe velar por que estas reglas se cumplan al 100%:
    - `login` **SIEMPRE** ejecuta `bcrypt.compare`. Si el usuario no existe, el hash se sustituye por `HASH_SENUELO` (`src/lib/session/hashSenuelo.ts`).
    - **PROHIBIDO** reintroducir un retorno temprano antes del `compare`: crea un oráculo de temporización que permite enumerar las cuentas registradas. Cubierto por `src/server-actions/auth-actions.test.ts`.
 
+9. **Deudas fuera del balance mensual:**
+   - `deudas` no tiene `mes_id` ni relación con `gastos`: **PROHIBIDO** sumarla en aportado/gastado/ahorro, en el anillo o en el histórico.
+   - El estado se deriva de `fecha_pago` (`null` = pendiente); no se añade un booleano que pueda contradecirla. `fecha_pago` nunca es anterior a `fecha_deuda` (validación + `CHECK`).
+   - El cobro es de un toque con la fecha local del dispositivo; deshacerlo, editar la deuda y eliminarla son acciones válidas.
+   - Dueño: `usuario_id = null` en la conjunta; el de la sesión en la individual (owner-first, esquemas `.strict()`). Se audita en `historico_movimientos` con `entidad = 'deudas'`.
+
 ---
 
 ## 5.1 Invariantes de Seguridad
@@ -242,7 +248,8 @@ Consumo como utilidades: `bg-brand-navy`, `text-financial-negative`, `bg-financi
 Al definir o consultar con Drizzle (schema real en `src/infrastructure/db/schema.ts`):
 
 ```typescript
-import { pgEnum, pgTable, uuid, text, integer, numeric, timestamp, date, boolean, jsonb, uniqueIndex, bigint, index } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgEnum, pgTable, uuid, text, integer, numeric, timestamp, date, boolean, jsonb, uniqueIndex, bigint, index, check } from 'drizzle-orm/pg-core';
 
 export const categoriaEnum = pgEnum('categoria_enum', [
   'Ocio', 'Alimentacion', 'Vivienda', 'Transporte', 'Viajes', 'Salud', 'Otros',
@@ -295,8 +302,28 @@ export const gastos = pgTable('gastos', {
   fechaCreacion: timestamp('fecha_creacion', { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const deudas = pgTable('deudas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  usuarioId: uuid('usuario_id').references(() => usuarios.id), // null = conjunta
+  deudor: text('deudor').notNull(),
+  detalle: text('detalle').notNull(),
+  importe: bigint('importe', { mode: 'number' }).notNull(), // céntimos
+  fechaDeuda: date('fecha_deuda', { mode: 'string' }).notNull(),
+  fechaPago: date('fecha_pago', { mode: 'string' }), // null = pendiente
+  creadoPor: uuid('creado_por').references(() => usuarios.id).notNull(),
+  fechaCreacion: timestamp('fecha_creacion', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index('deudas_usuario_idx').on(table.usuarioId),
+  index('deudas_usuario_fecha_pago_idx').on(table.usuarioId, table.fechaPago),
+  check('deudas_importe_positivo', sql`${table.importe} > 0`),
+  check(
+    'deudas_fecha_pago_posterior',
+    sql`${table.fechaPago} IS NULL OR ${table.fechaPago} >= ${table.fechaDeuda}`,
+  ),
+]);
+
 export const accionEnum = pgEnum('accion_enum', ['crear', 'editar', 'eliminar']);
-export const entidadEnum = pgEnum('entidad_enum', ['meses', 'aportaciones', 'gastos']);
+export const entidadEnum = pgEnum('entidad_enum', ['meses', 'aportaciones', 'gastos', 'pagos_previstos', 'gastos_individuales', 'presupuestos_individuales', 'deudas']);
 
 export const historicoMovimientos = pgTable('historico_movimientos', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -312,7 +339,9 @@ export const historicoMovimientos = pgTable('historico_movimientos', {
 ]);
 ```
 
-> **Convención monetaria:** todos los importes monetarios (`sueldo`, `importeAportado`, `presupuesto`, `importe`) se guardan como `bigint` en **céntimos enteros** (`mode: 'number'`), nunca como `numeric`/`float`, para evitar errores de coma flotante. El único campo `numeric` es `meses.porcentaje` (%).
+> **Convención monetaria:** todos los importes monetarios (`sueldo`, `importeAportado`, `presupuesto`, `importe`, `deudas.importe`) se guardan como `bigint` en **céntimos enteros** (`mode: 'number'`), nunca como `numeric`/`float`, para evitar errores de coma flotante. El único campo `numeric` es `meses.porcentaje` (%).
+
+> **Deudas fuera de la contabilidad mensual:** `deudas` no tiene `mes_id` ni relación con `gastos`; su estado se deriva de `fecha_pago` (NULL = pendiente). Se muestran como bloque informativo dentro de Gastos y **nunca** suman en aportado/gastado/ahorro ni en el histórico. `usuario_id` es NULL en la conjunta y el dueño de la sesión en la individual (owner-first + `.strict()`).
 
 > **Conexión lazy (serverless):** la DB se accede siempre mediante `getDb()` (`src/infrastructure/db/connection.ts`), que crea un pool singleton cacheado a nivel global y establece la conexión **al primer uso**, no al importar el módulo. Esto evita fugas de sockets en Vercel (serverless) y permite que el build funcione sin la DB. Nunca crear un `Pool` nuevo en el cuerpo de una Server Action.
 
@@ -342,6 +371,7 @@ export const historicoMovimientos = pgTable('historico_movimientos', {
 | `npm run db:migrate:presupuestos-individuales` | Migrar presupuestos individuales (idempotente) |
 | `npm run db:migrate:auth-seguridad` | Contador de intentos + trigger de máximo 2 usuarios (idempotente) |
 | `npm run db:migrate:categorias-viajes` | `Suministros` → `Viajes` y recrea `categoria_enum` sin `Suministros` (idempotente) |
+| `npm run db:migrate:deudas` | Crea la tabla `deudas` y amplía `entidad_enum` con `deudas` (idempotente) |
 
 > Si algún script aún no existe en `package.json`, créalo en lugar de asumir que funciona.
 
@@ -350,7 +380,7 @@ export const historicoMovimientos = pgTable('historico_movimientos', {
 ## 9. Testing
 
 - **Framework:** Vitest.
-- Las **reglas puras del dominio** (`src/domain/rules/**`) deben tener **tests unitarios obligatorios**: `VentanaEdicionGastos` (ventana de gracia, §5.4), `CalculadoraAportacion` (§5.3, incluyendo los totales agregados) y `GastosRecurrentes` (§5.6, duplicación mes a mes) son críticas.
+- Las **reglas puras del dominio** (`src/domain/rules/**`) deben tener **tests unitarios obligatorios**: `VentanaEdicionGastos` (ventana de gracia, §5.4), `CalculadoraAportacion` (§5.3, incluyendo los totales agregados), `GastosRecurrentes` (§5.6, duplicación mes a mes) y `Deudas` (§5.9: estado, orden, totales y validación de fechas civiles) son críticas.
 - Los **value objects** (`src/domain/value-objects/**`) también llevan tests: `ImporteMoneda`, `Porcentaje` y `Categoria`.
 - Los tests viven junto al código testado, con sufijo `.test.ts` (ej. `src/domain/rules/VentanaEdicionGastos.test.ts`).
 - Las reglas del dominio son funciones puras: no requieren mocks ni conexión a base de datos.

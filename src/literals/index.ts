@@ -174,6 +174,63 @@ export const pagosPrevistos = {
   confirmarEliminar: '¿Eliminar este pago previsto?',
 };
 
+export const deudasValidaciones = {
+  deudorObligatorio: 'El nombre de quien te debe es obligatorio',
+  deudorLargo: 'El nombre no puede superar los 80 caracteres',
+  detalleObligatorio: 'El detalle es obligatorio',
+  detalleLargo: 'El detalle no puede superar los 200 caracteres',
+  importePositivo: 'El importe debe ser mayor que 0',
+  fechaInvalida: 'Fecha inválida',
+  fechaPagoAnterior: 'La fecha de cobro no puede ser anterior a la deuda',
+};
+
+export const deudasErrores = {
+  noEncontrada: 'Deuda no encontrada.',
+  yaCobrada: 'Esta deuda ya está cobrada.',
+  noCobrada: 'Esta deuda no está cobrada.',
+  errorGuardar: 'No se pudo guardar la deuda. Inténtalo de nuevo.',
+  errorEliminar: 'No se pudo eliminar la deuda. Inténtalo de nuevo.',
+  errorCobrar: 'No se pudo marcar la deuda como cobrada. Inténtalo de nuevo.',
+  errorDeshacer: 'No se pudo deshacer el cobro. Inténtalo de nuevo.',
+};
+
+/**
+ * Bloque compacto de DEUDAS dentro de la pantalla de Gastos.
+ *
+ * No habla de meses a propósito: una deuda de agosto puede cobrarse en enero y
+ * no debe confundirse con un gasto del mes. Es un recordatorio informativo.
+ */
+export const deudas = {
+  titulo: 'Me deben',
+  nota:
+    'Solo es un recordatorio de quién te debe dinero: no afecta al balance mensual.',
+  nueva: 'Apuntar deuda',
+  editar: 'Editar deuda',
+  deudor: 'Quién te debe',
+  placeholderDeudor: 'ej. Dani',
+  detalle: 'Detalle',
+  placeholderDetalle: 'ej. Kebab',
+  importe: 'Importe',
+  fechaDeuda: 'Fecha de la deuda',
+  totalPendiente: 'Pendiente de cobro',
+  pendientes: (n: number) => `${n} ${n === 1 ? 'pendiente' : 'pendientes'}`,
+  cobradas: (n: number) => `Cobradas (${n})`,
+  sinPendientes: 'Nadie te debe nada ahora mismo.',
+  debeDesde: (fecha: string) => `Debe desde ${fecha}`,
+  cobradaEl: (fecha: string) => `Cobrada el ${fecha}`,
+  cobrar: 'Cobrar',
+  cobrando: 'Cobrando…',
+  deshacer: 'Deshacer cobro',
+  deshaciendo: 'Deshaciendo…',
+  verCobradas: 'Ver cobradas',
+  ocultarCobradas: 'Ocultar cobradas',
+  eliminar: 'Eliminar',
+  confirmarEliminar: '¿Eliminar esta deuda?',
+  guardar: 'Guardar deuda',
+  guardando: 'Guardando…',
+  cancelar: 'Cancelar',
+};
+
 export const aportar = {
   titulo: 'Aportes y presupuesto',
   sueldoIntegro: 'Sueldo íntegro',

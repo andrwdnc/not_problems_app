@@ -3,11 +3,13 @@ import { obtenerMesActual, calcularResumen } from '@/server-actions/queries';
 import { obtenerHistorico } from '@/server-actions/historico-queries';
 import {
   aportacionRepository,
+  deudaRepository,
   gastoRepository,
   mesRepository,
   pagoPrevistoRepository,
   usuarioRepository,
 } from '@/server-actions/repositories';
+import { mapearDeudasVista } from '@/vistas/deudas';
 import { mapearPagosPrevistosMes, mapearGestionPagosPrevistos } from '@/vistas/pagos-previstos';
 import {
   cifrasDeResumenMes,
@@ -158,10 +160,11 @@ export const adaptadorConjunta: ContextoCuenta = {
   /* ---------------------------------------------------------------------- */
 
   async vistaGastos(): Promise<VistaPantallaGastos> {
-    const [mes, usuarios, pagosPrevistos] = await Promise.all([
+    const [mes, usuarios, pagosPrevistos, deudas] = await Promise.all([
       obtenerMesActual(),
       usuarioRepository.findAll(),
       pagoPrevistoRepository.findAll(),
+      deudaRepository.findAll(),
     ]);
 
     if (!mes) {
@@ -170,6 +173,7 @@ export const adaptadorConjunta: ContextoCuenta = {
         gastos: [],
         usuarios: new Map(usuarios.map((u) => [u.id, u.username])),
         pagosPrevistosMes: [],
+        deudas: mapearDeudasVista(deudas),
         sinMes: inicio.sinMesAbierto,
       };
     }
@@ -185,6 +189,7 @@ export const adaptadorConjunta: ContextoCuenta = {
         mes,
         new Date(),
       ),
+      deudas: mapearDeudasVista(deudas),
       sinMes: null,
     };
   },

@@ -1,4 +1,5 @@
 import type { VarianteCuenta } from '@/lib/cuenta';
+import type { DeudasVista } from './deudas';
 import type { TarjetaMesHistoricoVista } from './historico';
 import type { FilaPagoPrevistoMesVista } from './pagos-previstos';
 
@@ -52,6 +53,11 @@ export interface VistaPantallaGastos {
   gastos: unknown[];
   usuarios?: Map<string, string>;
   pagosPrevistosMes: FilaPagoPrevistoMesVista[];
+  /**
+   * Deudas del área. NO dependen del mes abierto: se muestran también cuando no
+   * hay mes, porque son un recordatorio personal al margen del balance.
+   */
+  deudas: DeudasVista;
   variante: VarianteCuenta;
   /** Sin mes abierto: se pinta este texto en vez de la lista. */
   sinMes: string | null;

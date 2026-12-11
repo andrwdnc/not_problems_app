@@ -10,11 +10,13 @@ import {
 } from '@/server-actions/individual-queries';
 import {
   aportacionRepository,
+  deudaIndividualRepository,
   gastoIndividualRepository,
   mesRepository,
   pagoPrevistoIndividualRepository,
   presupuestoIndividualRepository,
 } from '@/server-actions/repositories';
+import { mapearDeudasVista } from '@/vistas/deudas';
 import { mapearPagosPrevistosMes, mapearGestionPagosPrevistos } from '@/vistas/pagos-previstos';
 import { cifrasDeResumenIndividual } from '@/vistas/cifras-mes';
 import { derivarDetalleMesVista } from '@/vistas/detalle-mes';
@@ -175,7 +177,10 @@ export const adaptadorIndividual: ContextoCuenta = {
   async vistaGastos(): Promise<VistaPantallaGastos> {
     const user = await usuarioDeSesion();
 
-    const mes = await obtenerMesActual();
+    const [mes, deudas] = await Promise.all([
+      obtenerMesActual(),
+      deudaIndividualRepository.findAll(user.id),
+    ]);
 
     const gastos = mes
       ? await gastoIndividualRepository.findByMes(user.id, mes.id)
@@ -188,6 +193,7 @@ export const adaptadorIndividual: ContextoCuenta = {
         variante: 'individual',
         gastos: [],
         pagosPrevistosMes: [],
+        deudas: mapearDeudasVista(deudas),
         sinMes: inicio.sinMesAbierto,
       };
     }
@@ -200,6 +206,7 @@ export const adaptadorIndividual: ContextoCuenta = {
         mes,
         new Date(),
       ),
+      deudas: mapearDeudasVista(deudas),
       sinMes: null,
     };
   },

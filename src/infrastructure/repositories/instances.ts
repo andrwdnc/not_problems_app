@@ -1,5 +1,7 @@
 import {
   AportacionDrizzleRepository,
+  DeudaDrizzleRepository,
+  DeudaIndividualDrizzleRepository,
   GastoDrizzleRepository,
   GastoIndividualDrizzleRepository,
   HistoricoDrizzleRepository,
@@ -21,6 +23,8 @@ export const mesRepository = new MesDrizzleRepository();
 export const aportacionRepository = new AportacionDrizzleRepository();
 export const gastoRepository = new GastoDrizzleRepository();
 export const gastoIndividualRepository = new GastoIndividualDrizzleRepository();
+export const deudaRepository = new DeudaDrizzleRepository();
+export const deudaIndividualRepository = new DeudaIndividualDrizzleRepository();
 export const historicoRepository = new HistoricoDrizzleRepository();
 export const usuarioRepository = new UsuarioDrizzleRepository();
 export const pagoPrevistoRepository = new PagoPrevistoDrizzleRepository();

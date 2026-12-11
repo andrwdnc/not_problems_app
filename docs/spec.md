@@ -108,12 +108,33 @@ Auditoría completa. Toda acción relevante genera una entrada aquí.
 |---|---|---|
 | id | uuid | Identificador único |
 | usuario_id | FK → usuarios | Quién hizo la acción |
-| entidad | enum | Tabla afectada: `meses`, `aportaciones`, `gastos` |
+| entidad | enum | Tabla afectada: `meses`, `aportaciones`, `gastos`, `pagos_previstos`, `gastos_individuales`, `presupuestos_individuales`, `deudas` |
 | entidad_id | uuid | Registro afectado |
 | accion | enum | `crear` · `editar` · `eliminar` |
 | valor_anterior | jsonb (nullable) | Estado antes del cambio (null si es creación) |
 | valor_nuevo | jsonb (nullable) | Estado después del cambio (null si es eliminación) |
 | fecha | timestamp | Momento exacto del cambio |
+
+### 3.6 `deudas`
+Dinero que alguien te debe. Es una tabla **independiente de `meses`**: no tiene
+`mes_id`, no entra en el balance mensual y no la afectan las ventanas de edición
+de gastos. Se muestra como bloque informativo dentro de la pantalla de Gastos.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| id | uuid | Identificador único |
+| usuario_id | FK → usuarios (nullable) | `null` en la cuenta conjunta; dueño de la sesión en el área individual |
+| deudor | text | Nombre libre de quien debe el dinero (ej. "Dani") |
+| detalle | text | Motivo de la deuda (ej. "Kebab") |
+| importe | bigint (céntimos) | Importe pendiente/cobrado, siempre > 0 |
+| fecha_deuda | date | Día en que surgió la deuda |
+| fecha_pago | date (nullable) | Día en que se cobró. `null` = pendiente |
+| creado_por | FK → usuarios | Quien apuntó la deuda |
+| fecha_creacion | timestamp | Cuándo se registró en la app |
+
+El estado **no se guarda como booleano**: se deriva de `fecha_pago`, de modo que
+no puede existir una deuda "pendiente" con fecha de cobro. `fecha_pago` debe ser
+igual o posterior a `fecha_deuda` (restricción `CHECK` en base de datos).
 
 ## 4. Reglas de negocio
 
@@ -143,6 +164,14 @@ Auditoría completa. Toda acción relevante genera una entrada aquí.
 - Ocio, Alimentación, Vivienda, Transporte, Viajes, Salud, Otros.
 - `Suministros` fue sustituida por `Viajes`: la migración `db:migrate:categorias-viajes` reasignó los gastos existentes y **eliminó** el valor del enum `categoria_enum` (Postgres no admite borrar valores, así que el tipo se recreó). El histórico de auditoría conserva el valor con el que se registró cada movimiento.
 - Cada gasto lleva además un campo de texto libre para el detalle específico dentro de la categoría.
+
+### 4.6 Deudas (dinero que te deben)
+- Una deuda se registra con **deudor, detalle, importe y fecha de la deuda**. El importe debe ser mayor que 0.
+- **No pertenece a ningún mes**: no afecta a aportado/gastado/ahorro, no aparece en el histórico y no le aplican las ventanas de edición de gastos. Es un recordatorio para no olvidar quién debe dinero.
+- Se marca como cobrada con **un toque**, usando la fecha local del dispositivo (hoy). También se puede **deshacer el cobro** si fue un error, editar la deuda o eliminarla.
+- La fecha de cobro no puede ser anterior a la fecha de la deuda.
+- **Área conjunta:** las deudas se guardan con `usuario_id = null` y las ven los dos usuarios. **Área individual:** cada usuario ve solo las suyas (`usuario_id` derivado de la sesión; los esquemas `.strict()` rechazan un dueño enviado por el cliente).
+- Se auditan como el resto de entidades: crear, editar, cobrar, deshacer y eliminar escriben en `historico_movimientos` con `entidad = 'deudas'`.
 
 ## 5. Sistema de diseño
 
@@ -208,6 +237,7 @@ Pantalla de apertura de la app, la más visitada.
 - Chips de categoría para filtrar (con scroll horizontal si no caben todas).
 - Gastos agrupados por fecha, más recientes primero: icono de categoría, detalle, categoría + quién lo registró, importe en coral, etiqueta "↻ Recurrente" cuando aplica.
 - Estado de edición visible por gasto: "editable" (verde) o "🔒 cerrado" (gris), según la regla 4.3.
+- Bloque informativo de **deudas ("Me deben")** al principio de la pantalla: quién te debe dinero, cuánto y desde cuándo, con un toque para marcarla cobrada. Se muestra **también sin mes abierto**, porque no forma parte de la contabilidad mensual (regla 4.6).
 - Botón flotante "+" abajo a la derecha, alcanzable con el pulgar (uso a una mano).
 
 ### 6.4 Nuevo / editar gasto

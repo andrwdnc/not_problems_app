@@ -34,6 +34,7 @@ const ARBOL_RUTAS = join(RAIZ, 'app/(app)');
 const COMPONENTES_COMPARTIDOS = [
   'AnilloProgreso',
   'AportarForm',
+  'DeudasPendientes',
   'EditarGastoForm',
   'GastoMesAcciones',
   'GastosList',

@@ -2,6 +2,8 @@ export { AportacionDrizzleRepository } from './AportacionRepository';
 export { MesDrizzleRepository } from './MesRepository';
 export { GastoDrizzleRepository } from './GastoRepository';
 export { GastoIndividualDrizzleRepository } from './GastoIndividualRepository';
+export { DeudaDrizzleRepository } from './DeudaRepository';
+export { DeudaIndividualDrizzleRepository } from './DeudaIndividualRepository';
 export { PagoPrevistoDrizzleRepository } from './PagoPrevistoRepository';
 export { PagoPrevistoIndividualDrizzleRepository } from './PagoPrevistoIndividualRepository';
 export { HistoricoDrizzleRepository } from './HistoricoRepository';
@@ -16,6 +18,10 @@ export type {
   AuthIntentosRepository,
   ContadorIntentos,
   CrearMesInput,
+  CrearDeudaInput,
+  ActualizarDeudaInput,
+  DeudaRepository,
+  DeudaIndividualRepository,
   GastoRepository,
   GastoIndividualRepository,
   HistoricoRepository,
@@ -34,6 +40,7 @@ export type {
 // consumidores de la capa de infraestructura no dependan de duplicados.
 export type {
   Aportacion,
+  Deuda,
   Gasto,
   GastoIndividual,
   Mes,

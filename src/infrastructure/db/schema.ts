@@ -1,4 +1,5 @@
-import { pgEnum, pgTable, uuid, text, integer, numeric, timestamp, date, boolean, jsonb, uniqueIndex, bigint, index } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgEnum, pgTable, uuid, text, integer, numeric, timestamp, date, boolean, jsonb, uniqueIndex, bigint, index, check } from 'drizzle-orm/pg-core';
 export const categoriaEnum = pgEnum('categoria_enum', [
   'Ocio',
   'Alimentacion',
@@ -151,7 +152,37 @@ export const pagosPrevistos = pgTable('pagos_previstos', {
 
 export const accionEnum = pgEnum('accion_enum', ['crear', 'editar', 'eliminar']);
 
-export const entidadEnum = pgEnum('entidad_enum', ['meses', 'aportaciones', 'gastos', 'pagos_previstos', 'gastos_individuales', 'presupuestos_individuales']);
+/**
+ * DEUDAS: dinero que te deben. Tabla independiente de los meses.
+ *
+ * `usuario_id` es NULL en la cuenta conjunta y el dueño de la sesión en el área
+ * individual. `fecha_pago` NULL = pendiente; con fecha = cobrada. El estado no
+ * se duplica en otra columna para que no pueda contradecirse.
+ */
+export const deudas = pgTable('deudas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  usuarioId: uuid('usuario_id').references(() => usuarios.id),
+  deudor: text('deudor').notNull(),
+  detalle: text('detalle').notNull(),
+  /** Importe en céntimos enteros (bigint), como el resto de cifras. */
+  importe: bigint('importe', { mode: 'number' }).notNull(),
+  /** Fecha en la que surgió la deuda (date, sin hora ni zona horaria). */
+  fechaDeuda: date('fecha_deuda', { mode: 'string' }).notNull(),
+  /** Fecha de cobro; NULL = pendiente. */
+  fechaPago: date('fecha_pago', { mode: 'string' }),
+  creadoPor: uuid('creado_por').references(() => usuarios.id).notNull(),
+  fechaCreacion: timestamp('fecha_creacion', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index('deudas_usuario_idx').on(table.usuarioId),
+  index('deudas_usuario_fecha_pago_idx').on(table.usuarioId, table.fechaPago),
+  check('deudas_importe_positivo', sql`${table.importe} > 0`),
+  check(
+    'deudas_fecha_pago_posterior',
+    sql`${table.fechaPago} IS NULL OR ${table.fechaPago} >= ${table.fechaDeuda}`,
+  ),
+]);
+
+export const entidadEnum = pgEnum('entidad_enum', ['meses', 'aportaciones', 'gastos', 'pagos_previstos', 'gastos_individuales', 'presupuestos_individuales', 'deudas']);
 
 export const historicoMovimientos = pgTable('historico_movimientos', {
   id: uuid('id').primaryKey().defaultRandom(),

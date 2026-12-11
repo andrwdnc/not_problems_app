@@ -90,6 +90,36 @@ export interface PagoPrevisto {
 }
 
 /**
+ * DEUDA: dinero que alguien te debe.
+ *
+ * Vive FUERA de la contabilidad mensual: no tiene `mesId`, no entra en el
+ * presupuesto ni en el histórico de meses. Su estado se deriva de `fechaPago`
+ * (`null` = pendiente), de modo que no puede existir una deuda "pendiente con
+ * fecha de cobro" por incoherencia de dos campos.
+ *
+ * `usuarioId` es `null` en la cuenta conjunta (la deuda es de los dos) y el
+ * dueño de la sesión en el área individual. En ambos casos la frontera se
+ * aplica en SQL, nunca en el componente.
+ */
+export interface Deuda {
+  id: string;
+  /** Dueño individual; `null` en la cuenta conjunta. */
+  usuarioId: string | null;
+  /** Nombre libre de quien debe el dinero ("Dani"). */
+  deudor: string;
+  /** Detalle de la deuda ("Kebab"). */
+  detalle: string;
+  /** Importe en céntimos enteros (8,00 € = 800). */
+  importe: number;
+  /** Fecha en la que surgió la deuda, ISO `YYYY-MM-DD`. */
+  fechaDeuda: string;
+  /** Fecha en la que se cobró, ISO; `null` = pendiente. */
+  fechaPago: string | null;
+  creadoPor: string;
+  fechaCreacion: Date;
+}
+
+/**
  * Presupuesto de gastos del ÁREA INDIVIDUAL: un tope POR PERSONA para un mes.
  *
  * No se reutiliza `Mes.presupuesto` porque allí el tope es único y compartido

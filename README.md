@@ -39,6 +39,7 @@ presupuesto mensual. La app responde a las preguntas que surgen a fin de mes:
 | Porcentaje | Un valor único para el mes, aplicado a los dos | Se muestra como `100 − compartido` |
 | Presupuesto | Un tope compartido | Tu propio tope, por persona |
 | Gastos | Comunes, visibles para los dos | Privados, solo tuyos |
+| Deudas | Las que apunta cualquiera de los dos | Solo las tuyas |
 | Histórico | Meses cerrados, editable en ventana de gracia | Tu propio histórico |
 
 Ambas áreas comparten el mismo mes, los mismos sueldos y la misma navegación. Solo
@@ -66,7 +67,10 @@ cambia el prefijo de la URL (`/conjunta/...` o `/individual/...`) y qué datos v
    del mes por sí solos.
 7. **Consultar el Inicio**: anillo de progreso + tarjetas Aportado / Gastado /
    Ahorro (o Déficit).
-8. **Histórico**: meses cerrados con su balance. El mes actual es totalmente
+8. **Deudas**: en la pantalla de Gastos, apunta quién te debe dinero, cuánto y
+   desde cuándo ("Dani · Kebab · 8,00 €"). Marca el cobro con un toque y deshazlo
+   si te equivocas. No afecta al balance mensual: es solo un recordatorio.
+9. **Histórico**: meses cerrados con su balance. El mes actual es totalmente
    editable; el mes anterior lo es hasta el día 5 inclusive (después solo admite
    altas nuevas); lo más antiguo es solo lectura.
 
@@ -85,6 +89,7 @@ cp .env.example .env.local    # rellena DATABASE_URL, DIRECT_URL, AUTH_SECRET
 npm run db:push               # aplica el esquema
 npm run db:migrate:pagos-previstos   # tabla de pagos previstos
 npm run db:migrate:auth-seguridad     # rate limit + trigger de máximo 2 usuarios
+npm run db:migrate:deudas             # tabla de deudas (dinero que te deben)
 npm run dev                   # http://localhost:3000
 ```
 

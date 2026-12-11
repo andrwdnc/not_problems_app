@@ -1,6 +1,7 @@
 import type {
   Accion,
   Aportacion,
+  Deuda,
   Gasto,
   GastoIndividual,
   Mes,
@@ -158,6 +159,65 @@ export interface PagoPrevistoRepository {
   delete(id: string): Promise<void>;
   /** Marca el pago como realizado en el año indicado, enlazándolo al gasto creado. */
   marcarPagado(id: string, anio: number, gastoId: string | null): Promise<PagoPrevisto | null>;
+}
+
+export interface CrearDeudaInput {
+  deudor: string;
+  detalle: string;
+  /** Importe en céntimos enteros. */
+  importe: number;
+  /** Fecha de origen, ISO `YYYY-MM-DD`. */
+  fechaDeuda: string;
+  /** Dueño: `null` en la cuenta conjunta; id de sesión en la individual. */
+  usuarioId: string | null;
+  creadoPor: string;
+}
+
+/** Campos editables de una deuda: nunca el dueño ni quién la creó. */
+export interface ActualizarDeudaInput {
+  deudor?: string;
+  detalle?: string;
+  importe?: number;
+  fechaDeuda?: string;
+  fechaPago?: string | null;
+}
+
+/**
+ * Deudas de la CUENTA CONJUNTA. Todas las consultas filtran
+ * `usuario_id IS NULL`: las deudas personales del área individual no pueden
+ * aparecer ni modificarse desde aquí.
+ */
+export interface DeudaRepository {
+  findById(id: string): Promise<Deuda | null>;
+  findAll(): Promise<Deuda[]>;
+  create(data: CrearDeudaInput): Promise<Deuda>;
+  update(id: string, data: ActualizarDeudaInput): Promise<Deuda | null>;
+  delete(id: string): Promise<void>;
+  marcarCobrada(id: string, fechaPago: string): Promise<Deuda | null>;
+  deshacerCobro(id: string): Promise<Deuda | null>;
+}
+
+/**
+ * Deudas del ÁREA INDIVIDUAL (owner-first). Todos los métodos reciben el
+ * `usuarioId` de la sesión como PRIMER parámetro y lo aplican al WHERE: una
+ * fila ajena no se puede leer ni modificar ni conociendo su id.
+ */
+export interface DeudaIndividualRepository {
+  findById(usuarioId: string, id: string): Promise<Deuda | null>;
+  findAll(usuarioId: string): Promise<Deuda[]>;
+  create(data: CrearDeudaInput): Promise<Deuda>;
+  update(
+    usuarioId: string,
+    id: string,
+    data: ActualizarDeudaInput,
+  ): Promise<Deuda | null>;
+  delete(usuarioId: string, id: string): Promise<void>;
+  marcarCobrada(
+    usuarioId: string,
+    id: string,
+    fechaPago: string,
+  ): Promise<Deuda | null>;
+  deshacerCobro(usuarioId: string, id: string): Promise<Deuda | null>;
 }
 
 export interface PresupuestoIndividualRepository {
