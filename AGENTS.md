@@ -46,7 +46,7 @@ src/
 │   │   │                       #   individual): /conjunta/inicio, /individual/gastos, …
 │   │   ├── layout.tsx          # Valida el segmento, sesión, cabecera y BottomNav
 │   │   ├── inicio/             # Cada pantalla existe UNA sola vez
-│   │   ├── gastos/             # (+ nuevo, [id], previstos)
+│   │   ├── gastos/             # (+ nuevo, [id], previstos, deudas)
 │   │   ├── aportar/
 │   │   └── historico/          # (+ [id] detalle de mes)
 │   ├── layout.tsx              # Layout principal con navegación inferior móvil

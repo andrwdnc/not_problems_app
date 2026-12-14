@@ -202,6 +202,8 @@ export const deudasErrores = {
  */
 export const deudas = {
   titulo: 'Me deben',
+  gestionar: 'Gestionar',
+  volver: 'Volver a gastos',
   nota:
     'Solo es un recordatorio de quién te debe dinero: no afecta al balance mensual.',
   nueva: 'Apuntar deuda',

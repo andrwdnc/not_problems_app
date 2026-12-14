@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { DeudasPendientes } from '@/components/features/DeudasPendientes';
+import { DeudasResumen } from '@/components/features/DeudasResumen';
 import { GastosList } from '@/components/features/GastosList';
 import { PagosPrevistosMes } from '@/components/features/PagosPrevistosMes';
 import { GastosSectionSkeleton } from '@/components/features/skeletons';
@@ -11,7 +11,7 @@ async function SeccionGastos({ vista }: { vista: Promise<VistaPantallaGastos> })
   return (
     <div className="space-y-6">
       {/* Las deudas no dependen del mes: se muestran siempre, también sin mes. */}
-      <DeudasPendientes deudas={v.deudas} variante={v.variante} />
+      <DeudasResumen deudas={v.deudas} variante={v.variante} />
 
       {v.sinMes !== null ? (
         <p className="text-sm text-brand-muted">{v.sinMes}</p>

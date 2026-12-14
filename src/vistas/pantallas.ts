@@ -119,3 +119,4 @@ export interface VistaPantallaFormGasto {
   } | null;
 }
 export type { VistaGestionPagosPrevistos } from "./pagos-previstos";
+export type { VistaGestionDeudas } from './deudas';

@@ -111,6 +111,11 @@ export function rutaPagosPrevistos(variante: VarianteCuenta): string {
   return `${rutaGastos(variante)}/previstos`;
 }
 
+/** Ruta de la página de gestión de deudas ("Me deben"). */
+export function rutaDeudas(variante: VarianteCuenta): string {
+  return `${rutaGastos(variante)}/deudas`;
+}
+
 /** Campos comunes del formulario de gasto (conjunto e individual). */
 export interface CamposGastoBase {
   categoria: Categoria;

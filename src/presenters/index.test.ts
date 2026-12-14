@@ -22,6 +22,7 @@ const METODOS_DEL_CONTRATO = [
   'vistaDetalleMes',
   'vistaEditarGasto',
   'vistaGastos',
+  'vistaGestionDeudas',
   'vistaGestionPagosPrevistos',
   'vistaHistorico',
   'vistaNuevoGasto',
@@ -35,7 +36,7 @@ describe('tabla de adaptadores de cuenta', () => {
     ]);
   });
 
-  it('cada adaptador declara su variante y expone las diez vistas del contrato', () => {
+  it('cada adaptador declara su variante y expone las once vistas del contrato', () => {
     for (const [variante, adaptador] of Object.entries(ADAPTADORES_CUENTA)) {
       expect(adaptador.variante).toBe(variante);
 

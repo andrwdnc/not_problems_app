@@ -41,6 +41,7 @@ import type {
   DatosUltimosGastos,
   VistaPantallaAportar,
   VistaPantallaFormGasto,
+  VistaGestionDeudas,
   VistaGestionPagosPrevistos,
   VistaPantallaGastos,
   VistaPantallaHistorico,
@@ -414,6 +415,15 @@ export const adaptadorIndividual: ContextoCuenta = {
     return {
       variante: 'individual',
       pagos: mapearGestionPagosPrevistos(pagos, new Date()),
+    };
+  },
+
+  async vistaGestionDeudas(): Promise<VistaGestionDeudas> {
+    const user = await usuarioDeSesion();
+    const deudas = await deudaIndividualRepository.findAll(user.id);
+    return {
+      variante: 'individual',
+      deudas: mapearDeudasVista(deudas),
     };
   },
 };

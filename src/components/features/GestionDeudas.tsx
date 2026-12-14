@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { formatCurrency } from '@/lib/formatters/currency';
 import { hoyISO } from '@/lib/formatters/date';
 import { dialogo, deudas as L, deudasErrores } from '@/literals';
-import type { VarianteCuenta } from '@/lib/cuenta';
+import { rutaGastos, type VarianteCuenta } from '@/lib/cuenta';
 import type { DeudaVista, DeudasVista } from '@/vistas/deudas';
 import {
   cobrarDeuda,
@@ -29,16 +30,18 @@ interface Props {
 }
 
 /**
- * Bloque compacto de DEUDAS dentro de la pantalla de Gastos.
+ * PANTALLA DE GESTIÓN de DEUDAS ("Me deben").
+ *
+ * El resumen compacto de la pantalla de Gastos solo enseña cuántas quedan
+ * pendientes y enlaza aquí: el detalle, el alta, la edición y el cobro viven en
+ * esta página, siguiendo el mismo patrón que `GestionPagosPrevistos`.
  *
  * Es informativo: no suma ni resta del balance del mes y por eso se pinta
- * también cuando no hay mes abierto. Se queda en lo mínimo — apuntar, cobrar,
- * editar y borrar — siguiendo el lenguaje visual de `PagosPrevistosMes`.
- *
- * Al cobrar, la deuda desaparece de la lista: el cobro queda guardado en base
- * de datos (`fecha_pago`) pero la app no muestra las cobradas.
+ * también cuando no hay mes abierto. Al cobrar, la deuda desaparece de la lista:
+ * el cobro queda guardado en base de datos (`fecha_pago`) pero la app no muestra
+ * las cobradas.
  */
-export function DeudasPendientes({ deudas, variante }: Props) {
+export function GestionDeudas({ deudas, variante }: Props) {
   const router = useRouter();
   const esIndividual = variante === 'individual';
 
@@ -158,11 +161,18 @@ export function DeudasPendientes({ deudas, variante }: Props) {
   }
 
   return (
-    <section className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-brand-navy">
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <Link
+          href={rutaGastos(variante)}
+          className="text-brand-muted"
+          aria-label={L.volver}
+        >
+          <ChevronLeft />
+        </Link>
+        <h1 className="min-w-0 flex-1 text-xl font-bold text-brand-navy">
           {L.titulo}
-        </h2>
+        </h1>
         <button
           onClick={abrirNueva}
           className="flex items-center gap-1 text-sm font-medium text-brand-primary"
@@ -171,6 +181,8 @@ export function DeudasPendientes({ deudas, variante }: Props) {
           {L.nueva}
         </button>
       </div>
+
+      <p className="text-xs text-brand-muted">{L.nota}</p>
 
       {deudas.numeroPendientes > 0 && (
         <p className="font-mono text-sm tabular-nums text-brand-navy">
@@ -291,8 +303,6 @@ export function DeudasPendientes({ deudas, variante }: Props) {
         </Card>
       )}
 
-      <p className="text-xs text-brand-muted">{L.nota}</p>
-
       <ConfirmDialog
         abierto={aEliminar !== null}
         titulo={L.confirmarEliminar}
@@ -306,6 +316,6 @@ export function DeudasPendientes({ deudas, variante }: Props) {
         onConfirmar={confirmarEliminar}
         onCancelar={() => setAEliminar(null)}
       />
-    </section>
+    </div>
   );
 }

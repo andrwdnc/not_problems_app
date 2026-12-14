@@ -7,6 +7,7 @@ import type {
   VistaPantallaFormGasto,
   VistaPantallaGastos,
   VistaPantallaHistorico,
+  VistaGestionDeudas,
   VistaGestionPagosPrevistos,
 } from '@/vistas/pantallas';
 
@@ -41,6 +42,9 @@ export interface ContextoCuenta {
 
   /* --- Gestión de pagos previstos --- */
   vistaGestionPagosPrevistos(): Promise<VistaGestionPagosPrevistos>;
+
+  /* --- Gestión de deudas ("Me deben") --- */
+  vistaGestionDeudas(): Promise<VistaGestionDeudas>;
 
   /* --- Aportar --- */
   vistaAportar(): Promise<VistaPantallaAportar>;

@@ -28,7 +28,7 @@ import {
   crearDeuda,
   eliminarDeuda,
 } from '@/server-actions/deudas-actions';
-import { DeudasPendientes } from '@/components/features/DeudasPendientes';
+import { GestionDeudas } from '@/components/features/GestionDeudas';
 
 function fila(
   id: string,
@@ -68,13 +68,13 @@ function vista(
 const PENDIENTE = fila('p1', 'Dani', 'Kebab', 800, '2026-08-08', null);
 const COBRADA = fila('c1', 'Laura', 'Cine', 1600, '2026-01-01', '2027-01-10');
 
-describe('DeudasPendientes', () => {
+describe('GestionDeudas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('muestra las pendientes con su importe y total', () => {
-    render(<DeudasPendientes deudas={vista([PENDIENTE])} variante="conjunta" />);
+    render(<GestionDeudas deudas={vista([PENDIENTE])} variante="conjunta" />);
 
     expect(screen.getByText('Dani · Kebab')).toBeInTheDocument();
     expect(screen.getByText(L.debeDesde('08/08/2026'))).toBeInTheDocument();
@@ -83,14 +83,14 @@ describe('DeudasPendientes', () => {
   });
 
   it('avisa cuando no hay ninguna deuda', () => {
-    render(<DeudasPendientes deudas={vista([])} variante="conjunta" />);
+    render(<GestionDeudas deudas={vista([])} variante="conjunta" />);
 
     expect(screen.getByText(L.sinPendientes)).toBeInTheDocument();
   });
 
   it('apunta una deuda nueva con la fecha de hoy por defecto', async () => {
     vi.mocked(crearDeuda).mockResolvedValue({ ok: true, data: {} as never });
-    render(<DeudasPendientes deudas={vista([])} variante="conjunta" />);
+    render(<GestionDeudas deudas={vista([])} variante="conjunta" />);
 
     fireEvent.click(screen.getByRole('button', { name: L.nueva }));
     fireEvent.change(screen.getByLabelText(L.deudor), {
@@ -117,7 +117,7 @@ describe('DeudasPendientes', () => {
 
   it('cobra una deuda pendiente con la fecha local de hoy', async () => {
     vi.mocked(cobrarDeuda).mockResolvedValue({ ok: true, data: {} as never });
-    render(<DeudasPendientes deudas={vista([PENDIENTE])} variante="conjunta" />);
+    render(<GestionDeudas deudas={vista([PENDIENTE])} variante="conjunta" />);
 
     fireEvent.click(screen.getByText(L.cobrar));
 
@@ -136,7 +136,7 @@ describe('DeudasPendientes', () => {
       data: {} as never,
     });
     render(
-      <DeudasPendientes deudas={vista([PENDIENTE])} variante="individual" />,
+      <GestionDeudas deudas={vista([PENDIENTE])} variante="individual" />,
     );
 
     fireEvent.click(screen.getByText(L.cobrar));
@@ -152,7 +152,7 @@ describe('DeudasPendientes', () => {
 
   it('no muestra las deudas ya cobradas', () => {
     render(
-      <DeudasPendientes
+      <GestionDeudas
         deudas={vista([PENDIENTE], [COBRADA])}
         variante="conjunta"
       />,
@@ -164,7 +164,7 @@ describe('DeudasPendientes', () => {
 
   it('elimina una deuda tras confirmar en el diálogo', async () => {
     vi.mocked(eliminarDeuda).mockResolvedValue({ ok: true, data: null });
-    render(<DeudasPendientes deudas={vista([PENDIENTE])} variante="conjunta" />);
+    render(<GestionDeudas deudas={vista([PENDIENTE])} variante="conjunta" />);
 
     fireEvent.click(screen.getByLabelText(L.eliminar));
     const dialogoAbierto = screen.getByRole('dialog');

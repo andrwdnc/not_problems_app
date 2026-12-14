@@ -3,6 +3,7 @@ import {
   segmentoDe,
   rutasNav,
   rutaInicio,
+  rutaDeudas,
   rutaGastos,
   rutaGastosNuevo,
   rutaHistorico,
@@ -74,6 +75,11 @@ describe('rutas de pantalla por variante (T24)', () => {
   it('rutaGastosNuevo: conjunta → /conjunta/gastos/nuevo, individual → /individual/gastos/nuevo', () => {
     expect(rutaGastosNuevo('conjunta')).toBe('/conjunta/gastos/nuevo');
     expect(rutaGastosNuevo('individual')).toBe('/individual/gastos/nuevo');
+  });
+
+  it('rutaDeudas: cuelga de gastos en las dos áreas', () => {
+    expect(rutaDeudas('conjunta')).toBe('/conjunta/gastos/deudas');
+    expect(rutaDeudas('individual')).toBe('/individual/gastos/deudas');
   });
 
   it('rutaHistorico y su detalle: mismos segmentos, id al final', () => {

@@ -1,6 +1,7 @@
 import { formatShortDate } from '@/lib/formatters/date';
 import { ordenarDeudas, resumenDeudas } from '@/domain/rules/Deudas';
 import type { Deuda } from '@/domain/entities';
+import type { VarianteCuenta } from '@/lib/cuenta';
 
 /**
  * MODELO DE VISTA del bloque de DEUDAS.
@@ -35,6 +36,12 @@ export interface DeudasVista {
   /** Total cobrado en céntimos. */
   totalCobrado: number;
   numeroPendientes: number;
+}
+
+/** Vista de la página de gestión de deudas (`/[cuenta]/gastos/deudas`). */
+export interface VistaGestionDeudas {
+  variante: VarianteCuenta;
+  deudas: DeudasVista;
 }
 
 function aDeudaVista(deuda: Deuda): DeudaVista {
