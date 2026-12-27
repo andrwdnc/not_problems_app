@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
@@ -43,6 +43,10 @@ export function NuevoGastoForm({ mesId, variante = 'conjunta', prefill = null }:
   const [recurrente, setRecurrente] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Freno síncrono: el estado `enviando` se actualiza en el siguiente render y
+  // dos envíos en el mismo tick podrían colarse antes de que el botón se
+  // deshabilite. El ref bloquea el segundo envío al instante.
+  const enviandoRef = useRef(false);
   const pagoPrevistoId = prefill?.pagoPrevistoId;
 
   // POR QUÉ `onSubmit` Y NO `action={guardar}`.
@@ -63,29 +67,34 @@ export function NuevoGastoForm({ mesId, variante = 'conjunta', prefill = null }:
     // Sin este freno, un segundo clic (o Enter) mientras la petición está en
     // vuelo mandaría el gasto dos veces: el botón se deshabilita en el render
     // siguiente, pero este guard cubre la ventana anterior.
-    if (enviando) return;
+    if (enviandoRef.current) return;
+    enviandoRef.current = true;
     setEnviando(true);
     setError(null);
-    const campos = {
-      categoria,
-      detalle,
-      importe: formData.get('importe') as string,
-      fechaGasto: fecha,
-      esRecurrente: recurrente,
-      ...(pagoPrevistoId ? { pagoPrevistoId } : {}),
-    };
-    // En variante individual el payload NO lleva mesId (el esquema .strict()
-    // lo rechazaría y el mes se deriva de fechaGasto); en conjunta se conserva.
-    const accion = variante === 'individual' ? crearGastoIndividual : crearGasto;
-    const resultado = await accion(camposGastoConMes(variante, campos, mesId));
-    setEnviando(false);
+    try {
+      const campos = {
+        categoria,
+        detalle,
+        importe: formData.get('importe') as string,
+        fechaGasto: fecha,
+        esRecurrente: recurrente,
+        ...(pagoPrevistoId ? { pagoPrevistoId } : {}),
+      };
+      // En variante individual el payload NO lleva mesId (el esquema .strict()
+      // lo rechazaría y el mes se deriva de fechaGasto); en conjunta se conserva.
+      const accion = variante === 'individual' ? crearGastoIndividual : crearGasto;
+      const resultado = await accion(camposGastoConMes(variante, campos, mesId));
 
-    if (!resultado.ok) {
-      setError(resultado.error);
-      return;
+      if (!resultado.ok) {
+        setError(resultado.error);
+        return;
+      }
+      router.push(rutaGastos(variante));
+      router.refresh();
+    } finally {
+      enviandoRef.current = false;
+      setEnviando(false);
     }
-    router.push(rutaGastos(variante));
-    router.refresh();
   }
 
   return (

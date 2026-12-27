@@ -88,6 +88,40 @@ describe('NuevoGastoForm', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('cambiar de categoría no envía el formulario', () => {
+    render(<NuevoGastoForm mesId="m1" />);
+
+    // REGRESIÓN: los chips son <button> dentro del <form>. Sin type="button"
+    // su tipo implícito es submit, así que cada cambio de categoría guardaba
+    // el gasto (una, dos o tres veces según los clics).
+    fireEvent.click(screen.getByRole('button', { name: 'Ocio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Viajes' }));
+
+    expect(crearGasto).not.toHaveBeenCalled();
+    expect(crearGastoIndividual).not.toHaveBeenCalled();
+  });
+
+  it('ignora un segundo envío mientras la petición está en vuelo', async () => {
+    vi.mocked(crearGasto).mockImplementation(() => new Promise(() => {}));
+    render(<NuevoGastoForm mesId="m1" />);
+    fireEvent.change(screen.getByPlaceholderText('0,00'), {
+      target: { value: '12,50' },
+    });
+    fireEvent.change(screen.getByLabelText(gastoForm.detalle), {
+      target: { value: 'Cerveza' },
+    });
+
+    const formulario = screen
+      .getByRole('button', { name: gastoForm.guardar })
+      .closest('form')!;
+    fireEvent.submit(formulario);
+    fireEvent.submit(formulario);
+
+    await waitFor(() => {
+      expect(crearGasto).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('en la variante individual delega en crearGastoIndividual', async () => {
     vi.mocked(crearGastoIndividual).mockResolvedValue({
       ok: true,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
@@ -50,7 +50,10 @@ export function EditarGastoForm({ gasto, variante = 'conjunta' }: EditarGastoFor
   const [recurrente, setRecurrente] = useState(gasto.esRecurrente);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Freno síncrono contra dobles envíos antes de que el render deshabilite el botón.
+  const enviandoRef = useRef(false);
   const [eliminando, setEliminando] = useState(false);
+  const eliminandoRef = useRef(false);
   // Confirmación del borrado en un diálogo propio de la app (no window.confirm).
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [errorEliminacion, setErrorEliminacion] = useState<string | null>(null);
@@ -65,34 +68,40 @@ export function EditarGastoForm({ gasto, variante = 'conjunta' }: EditarGastoFor
   }
 
   async function guardar(formData: FormData) {
-    if (enviando) return;
+    if (enviandoRef.current) return;
+    enviandoRef.current = true;
     setEnviando(true);
     setError(null);
-    const campos = {
-      id: gasto.id,
-      categoria,
-      detalle,
-      importe: formData.get('importe') as string,
-      fechaGasto: fecha,
-      esRecurrente: recurrente,
-    };
-    // Ambos esquemas (conjunto e individual) comparten la misma forma para
-    // editar/eliminar; solo cambia el módulo de la server action (IA-1).
-    const accion =
-      variante === 'individual' ? editarGastoIndividual : editarGasto;
-    const resultado = await accion(campos);
-    setEnviando(false);
+    try {
+      const campos = {
+        id: gasto.id,
+        categoria,
+        detalle,
+        importe: formData.get('importe') as string,
+        fechaGasto: fecha,
+        esRecurrente: recurrente,
+      };
+      // Ambos esquemas (conjunto e individual) comparten la misma forma para
+      // editar/eliminar; solo cambia el módulo de la server action (IA-1).
+      const accion =
+        variante === 'individual' ? editarGastoIndividual : editarGasto;
+      const resultado = await accion(campos);
 
-    if (!resultado.ok) {
-      setError(resultado.error);
-      return;
+      if (!resultado.ok) {
+        setError(resultado.error);
+        return;
+      }
+      router.push(rutaGastos(variante));
+      router.refresh();
+    } finally {
+      enviandoRef.current = false;
+      setEnviando(false);
     }
-    router.push(rutaGastos(variante));
-    router.refresh();
   }
 
   async function eliminar() {
-    if (eliminando) return;
+    if (eliminandoRef.current) return;
+    eliminandoRef.current = true;
     const accion =
       variante === 'individual' ? eliminarGastoIndividual : eliminarGasto;
     setEliminando(true);
@@ -111,6 +120,7 @@ export function EditarGastoForm({ gasto, variante = 'conjunta' }: EditarGastoFor
     } catch {
       setErrorEliminacion(gastosErrores.errorEliminar);
     } finally {
+      eliminandoRef.current = false;
       setEliminando(false);
     }
   }
