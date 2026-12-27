@@ -55,6 +55,15 @@ export interface MesRepository {
     presupuesto: number,
     fijadoPor: string,
   ): Promise<Mes | null>;
+  /**
+   * Actualiza el presupuesto de gastos de un mes ya existente (edición del mes
+   * actual). Devuelve null si el mes no existe.
+   */
+  actualizarPresupuesto(
+    id: string,
+    presupuesto: number,
+    fijadoPor: string,
+  ): Promise<Mes | null>;
 }
 
 export interface AportacionRepository {
@@ -231,6 +240,16 @@ export interface PresupuestoIndividualRepository {
    * Devuelve el registro creado, o `null` si ya existía.
    */
   fijarSiNoExiste(
+    usuarioId: string,
+    mesId: string,
+    presupuesto: number,
+  ): Promise<PresupuestoIndividual | null>;
+  /**
+   * Actualiza el presupuesto del usuario para un mes (edición del mes actual).
+   * Owner-first: el WHERE incluye `usuarioId`, así que nunca actualiza una fila
+   * ajena. Devuelve null si no existe el presupuesto de ese dueño y mes.
+   */
+  actualizar(
     usuarioId: string,
     mesId: string,
     presupuesto: number,

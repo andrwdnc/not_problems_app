@@ -133,7 +133,7 @@ export interface PresupuestoIndividual {
   usuarioId: string;
   /** Importe del tope en céntimos enteros. */
   presupuesto: number;
-  /** Quién lo fijó; junto con `fechaRegistro` lo sella como inmutable. */
+  /** Quién lo fijó o actualizó por última vez. */
   fijadoPor: string;
   fechaRegistro: Date;
 }

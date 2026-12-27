@@ -2,12 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fijarSueldo, editarSueldo, fijarPorcentaje, fijarPresupuesto } from '@/server-actions/aportaciones-actions';
+import {
+  fijarSueldo,
+  editarSueldo,
+  fijarPorcentaje,
+  fijarPresupuesto,
+  editarPresupuesto,
+} from '@/server-actions/aportaciones-actions';
 import {
   fijarSueldoIndividual,
   editarSueldoIndividual,
   fijarPorcentajeIndividual,
   fijarPresupuestoIndividual,
+  editarPresupuestoIndividual,
 } from '@/server-actions/individual-actions';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -34,8 +41,9 @@ import { numeroDecimalDesdeCadena } from '@/domain/value-objects/ImporteMoneda';
  * conjunta es una columna del propio mes (`meses.presupuesto`) y en la individual
  * es un tope POR PERSONA (`presupuestos_individuales`), que no cabe en `Mes` y
  * llega como prop. Normalizando aquí, la tarjeta de abajo consume una sola forma
- * y el markup de la inmutabilidad no se duplica: lo único que cambia entre áreas
- * es de dónde sale el número, que es justo la diferencia admitida.
+ * y el markup (importe, trazabilidad y edición) no se duplica: lo único que
+ * cambia entre áreas es de dónde sale el número, que es justo la diferencia
+ * admitida.
  */
 interface PresupuestoVigente {
   /** Importe del tope en céntimos enteros. */
@@ -56,8 +64,8 @@ interface AportarFormProps {
    * La ÚNICA diferencia funcional entre las dos áreas es el número de sueldos:
    * la conjunta recibe las 2 aportaciones y pinta 2 tarjetas; la individual
    * recibe 1 aportación y pinta 1. Todo lo demás —marcador de pendiente, forma
-   * de fijar el sueldo, inmutabilidad, recálculo optimista del importe aportado,
-   * tarjeta de porcentaje, tarjeta de presupuesto y footer— es el MISMO
+   * de fijar/editar el sueldo, recálculo optimista del importe aportado,
+   * tarjeta de porcentaje, tarjeta de presupuesto editable y footer— es el MISMO
    * componente.
    *
    * El presupuesto está disponible en las DOS áreas (paridad). Solo cambia de
@@ -90,7 +98,6 @@ export function AportarForm({
   const router = useRouter();
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [porcentajeValor, setPorcentajeValor] = useState('');
-  const [presupuestoValor, setPresupuestoValor] = useState('');
 
   /**
    * Aviso en vivo de la cuenta individual: el número que se teclea es el
@@ -267,12 +274,17 @@ export function AportarForm({
       // El presupuesto es la MISMA funcionalidad en las dos áreas (paridad). Lo
       // que cambia es la tabla donde se escribe: en la conjunta es el tope único
       // del mes (`meses.presupuesto`) y en la individual un tope por persona
-      // (`presupuestos_individuales`), cuyo dueño deriva de la sesión. El
-      // formulario, el mensaje de error y la inmutabilidad son los mismos.
+      // (`presupuestos_individuales`), cuyo dueño deriva de la sesión. Si ya
+      // existe, se edita el del mes actual; si no, se fija por primera vez.
+      const yaFijado = presupuesto != null;
       const resultado =
         variante === 'individual'
-          ? await fijarPresupuestoIndividual({ mesId: mes.id, presupuesto })
-          : await fijarPresupuesto({ mesId: mes.id, presupuesto });
+          ? await (yaFijado
+              ? editarPresupuestoIndividual({ mesId: mes.id, presupuesto })
+              : fijarPresupuestoIndividual({ mesId: mes.id, presupuesto }))
+          : await (yaFijado
+              ? editarPresupuesto({ mesId: mes.id, presupuesto })
+              : fijarPresupuesto({ mesId: mes.id, presupuesto }));
       if (!resultado.ok) {
         setMensaje(resultado.error);
         return;
@@ -299,7 +311,6 @@ export function AportarForm({
             ? resultado.data.presupuestoFechaRegistro
             : resultado.data.fechaRegistro,
       });
-      setPresupuestoValor('');
       router.refresh();
     } catch {
       setMensaje(aportar.errorFijarPresupuesto);
@@ -316,7 +327,7 @@ export function AportarForm({
 
         // El sueldo del mes ACTUAL se puede editar: cuando ya hay uno guardado,
         // el mismo formulario sirve para actualizarlo. El candado solo se mantiene
-        // en porcentaje y presupuesto (siguen inmutables).
+        // en el porcentaje (inmutable).
         const importeAPintar =
           variante === 'individual'
             ? calcularImporte(
@@ -454,17 +465,15 @@ export function AportarForm({
       {/* Presupuesto de gastos: MISMA tarjeta en las dos áreas (paridad). Lo que
           cambia no es el markup sino de dónde sale el importe —columna del mes en
           la conjunta, tope por persona en la individual— y eso ya está resuelto
-          arriba, en `presupuesto`. La inmutabilidad se aplica igual: en cuanto hay
-          cifra, el campo desaparece y aparece el candado. */}
+          arriba, en `presupuesto`. Es editable durante el mes actual igual que
+          el sueldo: el formulario aparece siempre, precargado con el importe
+          vigente si ya existe. */}
       <Card className="border-brand-primary/30 bg-brand-pale/40">
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand-navy">
+        <h3 className="mb-2 text-sm font-semibold text-brand-navy">
           {aportar.presupuestoGastos}
-          {presupuesto != null && (
-            <Lock size={14} className="text-brand-muted" />
-          )}
         </h3>
-        {presupuesto != null ? (
-          <>
+        {presupuesto != null && (
+          <div className="mb-3">
             <p className="font-mono text-3xl font-bold text-brand-navy">
               {formatCurrency(presupuesto.importe)}
             </p>
@@ -482,37 +491,42 @@ export function AportarForm({
                 </p>
               );
             })()}
-          </>
-        ) : (
-          <form
-            onSubmit={(evento) => {
-              evento.preventDefault();
-              void guardarPresupuesto(new FormData(evento.currentTarget));
-            }}
-          >
-            <Input
-              id="presupuesto"
-              label={aportar.presupuestoUnicoMes}
-              name="presupuesto"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              pattern="[0-9]*[.,]?[0-9]*"
-              value={presupuestoValor}
-              onChange={(e) => setPresupuestoValor(e.target.value)}
-              placeholder={formatos.importeEjemplo}
-              required
-            />
-            <Button
-              type="submit"
-              fullWidth
-              className="mt-3"
-              loading={enviando === 'presupuesto'}
-            >
-              {aportar.fijarPresupuesto}
-            </Button>
-          </form>
+          </div>
         )}
+        <form
+          key={`presupuesto-${presupuesto?.importe ?? ''}`}
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            void guardarPresupuesto(new FormData(evento.currentTarget));
+          }}
+        >
+          <Input
+            id="presupuesto"
+            label={aportar.presupuestoUnicoMes}
+            name="presupuesto"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            pattern="[0-9]*[.,]?[0-9]*"
+            defaultValue={
+              presupuesto != null
+                ? (presupuesto.importe / 100).toFixed(2).replace('.', ',')
+                : ''
+            }
+            placeholder={formatos.importeEjemplo}
+            required
+          />
+          <Button
+            type="submit"
+            fullWidth
+            className="mt-3"
+            loading={enviando === 'presupuesto'}
+          >
+            {presupuesto != null
+              ? aportar.actualizarPresupuesto
+              : aportar.fijarPresupuesto}
+          </Button>
+        </form>
       </Card>
 
       {/* El total de la cuenta conjunta solo tiene sentido con dos aportes. En el

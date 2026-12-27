@@ -8,12 +8,14 @@ const {
   getCurrentUserIdMock,
   sueldoCoreMock,
   mesActualMock,
+  actualizarPresupuestoMock,
   auditarMovimientoMock,
   revalidatePathMock,
 } = vi.hoisted(() => ({
   getCurrentUserIdMock: vi.fn(),
   sueldoCoreMock: vi.fn(),
   mesActualMock: vi.fn(),
+  actualizarPresupuestoMock: vi.fn(),
   auditarMovimientoMock: vi.fn(),
   revalidatePathMock: vi.fn(),
 }));
@@ -29,8 +31,15 @@ vi.mock('./aportaciones-core', () => ({
 vi.mock('./queries', () => ({
   obtenerMesActual: mesActualMock,
 }));
+vi.mock('./repositories', () => ({
+  aportacionRepository: {},
+  mesRepository: {
+    actualizarPresupuesto: actualizarPresupuestoMock,
+    fijarPresupuestoSiNulo: vi.fn(),
+  },
+}));
 
-import { editarSueldo } from './aportaciones-actions';
+import { editarPresupuesto, editarSueldo } from './aportaciones-actions';
 
 const mesId = '123e4567-e89b-12d3-a456-426614174000';
 const usuarioId = '123e4567-e89b-12d3-a456-426614174001';
@@ -138,5 +147,98 @@ describe('editarSueldo (cuenta conjunta)', () => {
       expect(resultado.error).toContain(aportacionErrores.sueldoPositivo);
     }
     expect(sueldoCoreMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('editarPresupuesto (cuenta conjunta)', () => {
+  const mesAnterior = { id: mesId, presupuesto: 40000 };
+  const actualizado = { id: mesId, presupuesto: 50000 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getCurrentUserIdMock.mockResolvedValue(usuarioId);
+    mesActualMock.mockResolvedValue(mesAnterior);
+    actualizarPresupuestoMock.mockResolvedValue(actualizado);
+  });
+
+  it('sin sesión devuelve noAutenticado sin persistir', async () => {
+    getCurrentUserIdMock.mockResolvedValue(null);
+
+    const resultado = await editarPresupuesto({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({ ok: false, error: authErrores.noAutenticado });
+    expect(actualizarPresupuestoMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza editar un mes que no es el actual', async () => {
+    mesActualMock.mockResolvedValue({ id: 'otro-mes-id' });
+
+    const resultado = await editarPresupuesto({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.mesNoEncontrado,
+    });
+    expect(actualizarPresupuestoMock).not.toHaveBeenCalled();
+    expect(auditarMovimientoMock).not.toHaveBeenCalled();
+  });
+
+  it('edita el presupuesto del mes actual, audita y revalida', async () => {
+    const resultado = await editarPresupuesto({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({ ok: true, data: actualizado });
+    expect(actualizarPresupuestoMock).toHaveBeenCalledWith(
+      mesId,
+      50000,
+      usuarioId,
+    );
+    expect(auditarMovimientoMock).toHaveBeenCalledWith({
+      usuarioId,
+      entidad: 'meses',
+      entidadId: mesId,
+      accion: 'editar',
+      valorAnterior: mesAnterior,
+      valorNuevo: actualizado,
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/inicio');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/aportar');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/conjunta/historico');
+  });
+
+  it('rechaza un presupuesto no positivo con el literal de la conjunta', async () => {
+    const resultado = await editarPresupuesto({
+      mesId,
+      presupuesto: '0',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.presupuestoPositivo,
+    });
+    expect(actualizarPresupuestoMock).not.toHaveBeenCalled();
+  });
+
+  it('devuelve mesNoEncontrado si la actualización no devuelve fila', async () => {
+    actualizarPresupuestoMock.mockResolvedValue(null);
+
+    const resultado = await editarPresupuesto({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.mesNoEncontrado,
+    });
+    expect(auditarMovimientoMock).not.toHaveBeenCalled();
   });
 });

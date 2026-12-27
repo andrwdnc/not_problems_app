@@ -22,6 +22,7 @@ vi.mock('@/server-actions/aportaciones-actions', () => ({
   editarSueldo: vi.fn(),
   fijarPorcentaje: vi.fn(),
   fijarPresupuesto: vi.fn(),
+  editarPresupuesto: vi.fn(),
 }));
 
 vi.mock('@/server-actions/individual-actions', () => ({
@@ -29,6 +30,7 @@ vi.mock('@/server-actions/individual-actions', () => ({
   editarSueldoIndividual: vi.fn(),
   fijarPorcentajeIndividual: vi.fn(),
   fijarPresupuestoIndividual: vi.fn(),
+  editarPresupuestoIndividual: vi.fn(),
 }));
 
 import { AportarForm } from '@/components/features/AportarForm';
@@ -160,20 +162,22 @@ describe('AportarForm', () => {
         screen.getByText(aportarLiterales.presupuestoGastos),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(textoExacto(formatCurrency(400000))),
-      ).toBeInTheDocument();
+        screen.getAllByText(textoExacto(formatCurrency(400000))).length,
+      ).toBeGreaterThan(0);
     });
 
-    it('no muestra el campo de presupuesto cuando el mes ya lo tiene', () => {
+    it('muestra el campo de presupuesto precargado para editarlo aunque ya exista', () => {
       render(
         <AportarForm mes={MES(30, 400000)} usuarios={USUARIOS} aportaciones={[]} />,
       );
 
-      // Inmutabilidad: con cifra fija, el formulario desaparece y solo queda el
-      // importe (el comportamiento se comprueba en detalle en el bloque de paridad).
+      const input = screen.getByLabelText(
+        aportarLiterales.presupuestoUnicoMes,
+      ) as HTMLInputElement;
+      expect(input.value).toBe('4000,00');
       expect(
-        screen.queryByLabelText(aportarLiterales.presupuestoUnicoMes),
-      ).not.toBeInTheDocument();
+        screen.getByRole('button', { name: aportarLiterales.actualizarPresupuesto }),
+      ).toBeInTheDocument();
     });
 
     it('muestra el total de la cuenta conjunta sumando las aportaciones', () => {
@@ -295,7 +299,7 @@ describe('AportarForm', () => {
       ).toBeInTheDocument();
     });
 
-    it('pinta el importe del presupuesto individual y lo hace inmutable', () => {
+    it('pinta el presupuesto individual y lo deja editable precargado', () => {
       render(
         <AportarForm
           mes={MES(30)}
@@ -309,10 +313,15 @@ describe('AportarForm', () => {
       expect(
         screen.getByText(textoExacto(formatCurrency(250000))),
       ).toBeInTheDocument();
-      // Inmutabilidad idéntica a la conjunta (§5.2): fijado = sin formulario.
+      // Paridad con la conjunta: editable durante el mes actual, igual que el
+      // sueldo, con el importe vigente precargado.
+      const input = screen.getByLabelText(
+        aportarLiterales.presupuestoUnicoMes,
+      ) as HTMLInputElement;
+      expect(input.value).toBe('2500,00');
       expect(
-        screen.queryByLabelText(aportarLiterales.presupuestoUnicoMes),
-      ).not.toBeInTheDocument();
+        screen.getByRole('button', { name: aportarLiterales.actualizarPresupuesto }),
+      ).toBeInTheDocument();
       // Trazabilidad: "Fijado por ana el ...". El `usuarios` del área individual
       // contiene al propio usuario, así que el mismo bloque de la tarjeta sirve.
       expect(

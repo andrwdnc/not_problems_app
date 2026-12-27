@@ -254,12 +254,13 @@ export const aportar = {
   presupuestoGastos: 'Presupuesto de gastos',
   presupuestoUnicoMes: 'Presupuesto de gastos del mes',
   fijarPresupuesto: 'Fijar presupuesto',
+  actualizarPresupuesto: 'Actualizar presupuesto',
   errorFijarPresupuesto:
-    'Error al fijar el presupuesto. Inténtalo de nuevo.',
+    'Error al guardar el presupuesto. Inténtalo de nuevo.',
   fijadoPor: (username: string, fecha: string) => `Fijado por ${username} el ${fecha}`,
   totalCuentaConjunta: 'Total cuenta conjunta',
   notaInamovible:
-    'El sueldo del mes actual se puede editar cuando quieras: cámbialo y el importe aportado, el ahorro y el resto de la app se recalculan solos. El porcentaje y el presupuesto de gastos siguen inamovibles una vez guardados.',
+    'El sueldo y el presupuesto de gastos del mes actual se pueden editar cuando quieras: al cambiarlos, el importe aportado, el ahorro y el resto de la app se recalculan solos. El porcentaje sigue siendo inamovible una vez guardado.',
   sinMesAbierto: 'No hay un mes abierto todavía.',
 };
 
@@ -297,6 +298,7 @@ export const aportacionErrores = {
     'El porcentaje ya está fijado y no se puede modificar.',
   presupuestoYaFijado:
     'El presupuesto ya está fijado y no se puede modificar.',
+  presupuestoNoEncontrado: 'Presupuesto no encontrado.',
   mesNoEncontrado: 'Mes no encontrado.',
 };
 

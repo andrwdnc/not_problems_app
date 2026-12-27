@@ -72,4 +72,26 @@ export class PresupuestoIndividualDrizzleRepository
 
     return (result as PresupuestoIndividual) ?? null;
   }
+
+  /**
+   * Edición del presupuesto (mes actual). Owner-first: el WHERE exige
+   * `usuarioId` de la sesión, así que no puede tocar la fila de otra persona.
+   */
+  async actualizar(
+    usuarioId: string,
+    mesId: string,
+    presupuesto: number,
+  ): Promise<PresupuestoIndividual | null> {
+    const [result] = await db
+      .update(presupuestosIndividuales)
+      .set({ presupuesto, fijadoPor: usuarioId, fechaRegistro: new Date() })
+      .where(
+        and(
+          eq(presupuestosIndividuales.mesId, mesId),
+          eq(presupuestosIndividuales.usuarioId, usuarioId),
+        ),
+      )
+      .returning();
+    return (result as PresupuestoIndividual) ?? null;
+  }
 }

@@ -124,4 +124,21 @@ export class MesDrizzleRepository implements MesRepository {
       .returning();
     return (result as Mes) ?? null;
   }
+
+  async actualizarPresupuesto(
+    id: string,
+    presupuesto: number,
+    fijadoPor: string,
+  ): Promise<Mes | null> {
+    const [result] = await db
+      .update(meses)
+      .set({
+        presupuesto,
+        presupuestoFijadoPor: fijadoPor,
+        presupuestoFechaRegistro: new Date(),
+      })
+      .where(eq(meses.id, id))
+      .returning();
+    return (result as Mes) ?? null;
+  }
 }

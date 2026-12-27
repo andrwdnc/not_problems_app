@@ -53,9 +53,10 @@ cambia el prefijo de la URL (`/conjunta/...` o `/individual/...`) y qué datos v
 2. **Elegir área**: cuenta conjunta o área individual, desde el enlace "Cambiar de
    cuenta" de la cabecera.
 3. **Fijar el mes**: en *Aportar* introduce tu sueldo íntegro y el porcentaje
-   compartido del mes. Una vez guardados, quedan bloqueados (🔒).
-4. **Fijar el presupuesto** mensual (tope de gasto) si quieres el anillo de
-   progreso.
+   compartido del mes. El sueldo del mes actual se puede editar; el porcentaje
+   queda bloqueado (🔒).
+4. **Fijar o editar el presupuesto** mensual (tope de gasto) durante el mes
+   actual, en cualquiera de las dos cuentas, si quieres el anillo de progreso.
 5. **Registrar gastos** del día a día en *Gastos*: categoría, detalle, importe y
    fecha. La fecha decide a qué mes afecta el gasto, no el día en que lo registras.
    - Marca un gasto como **recurrente** y se duplicará automáticamente al mes

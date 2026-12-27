@@ -61,17 +61,77 @@ function mesDeFecha(fecha: string): { anio: number; mes: number } {
 }
 
 /**
+ * Edita el presupuesto de gastos individual del mes ACTUAL.
+ *
+ * Paridad con `editarPresupuesto` de la cuenta conjunta: mismo patrón, mismo
+ * esquema, misma auditoría y misma restricción (solo el mes actual). El dueño
+ * sale SIEMPRE de la sesión y el repositorio filtra por él en el WHERE.
+ */
+export async function editarPresupuestoIndividual(
+  input: unknown,
+): Promise<ActionResult<PresupuestoIndividual>> {
+  const usuarioId = await getCurrentUserId();
+  if (!usuarioId) {
+    return { ok: false, error: authErrores.noAutenticado };
+  }
+
+  const parsed = presupuestoIndividualSchema.safeParse(input);
+  if (!parsed.success) {
+    return handleError(parsed.error);
+  }
+
+  const { mesId, presupuesto } = parsed.data;
+
+  // Solo se puede editar el presupuesto del mes actual.
+  const mesActual = await obtenerMesActual();
+  if (!mesActual || mesActual.id !== mesId) {
+    return { ok: false, error: aportacionErrores.mesNoEncontrado };
+  }
+
+  const existente = await presupuestoIndividualRepository.findByMes(
+    usuarioId,
+    mesId,
+  );
+  if (!existente) {
+    return { ok: false, error: aportacionErrores.presupuestoNoEncontrado };
+  }
+
+  const actualizado = await presupuestoIndividualRepository.actualizar(
+    usuarioId,
+    mesId,
+    presupuesto,
+  );
+  if (!actualizado) {
+    return { ok: false, error: aportacionErrores.presupuestoNoEncontrado };
+  }
+
+  await auditarMovimiento({
+    usuarioId,
+    entidad: 'presupuestos_individuales',
+    entidadId: actualizado.id,
+    accion: 'editar',
+    valorAnterior: existente,
+    valorNuevo: actualizado,
+  });
+
+  revalidarPantallas('individual', ['inicio', 'aportar', 'historico']);
+
+  return { ok: true, data: actualizado };
+}
+
+/**
  * Fija el presupuesto de gastos individual del mes.
  *
  * Paridad con `fijarPresupuesto` de la cuenta conjunta: mismo nombre de acción,
- * mismo esquema, misma inmutabilidad, misma auditoría. Lo que cambia es que el
- * tope es POR PERSONA, así que se escribe en `presupuestos_individuales` con el
- * dueño tomado de la sesión.
+ * mismo esquema, misma auditoría. Lo que cambia es que el tope es POR PERSONA,
+ * así que se escribe en `presupuestos_individuales` con el dueño tomado de la
+ * sesión. Una vez fijado, se puede editar durante el mes actual con
+ * `editarPresupuestoIndividual`.
  *
- * Inmutabilidad por construcción: `fijarSiNoExiste` resuelve el conflicto contra
- * el índice único (mes_id, usuario_id). Si ya había presupuesto devuelve `null`,
- * y eso se traduce a `presupuestoYaFijado`. No hay lectura previa ni carrera
- * posible: dos pestañas simultáneas no pueden dejar dos presupuestos.
+ * Alta atómica: `fijarSiNoExiste` resuelve el conflicto contra el índice único
+ * (mes_id, usuario_id). Si ya había presupuesto devuelve `null`, y eso se
+ * traduce a `presupuestoYaFijado`. No hay lectura previa ni carrera posible:
+ * dos pestañas simultáneas no pueden dejar dos presupuestos.
  */
 export async function fijarPresupuestoIndividual(
   input: unknown,
@@ -124,7 +184,7 @@ export async function fijarPresupuestoIndividual(
     valorNuevo: creado,
   });
 
-  revalidarIndividual();
+  revalidarPantallas('individual', ['inicio', 'aportar', 'historico']);
 
   return { ok: true, data: creado };
 }

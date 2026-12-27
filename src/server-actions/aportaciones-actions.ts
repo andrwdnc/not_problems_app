@@ -116,9 +116,59 @@ export async function fijarPorcentaje(
 }
 
 /**
- * Fija el presupuesto de gastos único y compartido del mes. Inmutable una vez
- * guardado y fijable por cualquiera de los dos usuarios (como el porcentaje).
- * No afecta a los importes aportados: solo marca el tope de gasto del mes.
+ * Edita el presupuesto de gastos del mes ACTUAL (conjunta). Mismo patrón que
+ * `editarSueldo`: el mes actual se resuelve en el servidor y el `mesId` del
+ * payload debe coincidir con él; los meses anteriores quedan inmutables.
+ */
+export async function editarPresupuesto(
+  input: unknown,
+): Promise<ActionResult<Mes>> {
+  const usuarioId = await getCurrentUserId();
+  if (!usuarioId) {
+    return { ok: false, error: authErrores.noAutenticado };
+  }
+
+  const parsed = presupuestoSchema.safeParse(input);
+  if (!parsed.success) {
+    return handleError(parsed.error);
+  }
+
+  const { mesId, presupuesto } = parsed.data;
+
+  // Solo se puede editar el presupuesto del mes actual.
+  const mesActual = await obtenerMesActual();
+  if (!mesActual || mesActual.id !== mesId) {
+    return { ok: false, error: aportacionErrores.mesNoEncontrado };
+  }
+
+  const actualizado = await mesRepository.actualizarPresupuesto(
+    mesId,
+    presupuesto,
+    usuarioId,
+  );
+  if (!actualizado) {
+    return { ok: false, error: aportacionErrores.mesNoEncontrado };
+  }
+
+  await auditarMovimiento({
+    usuarioId,
+    entidad: 'meses',
+    entidadId: mesId,
+    accion: 'editar',
+    valorAnterior: mesActual,
+    valorNuevo: actualizado,
+  });
+
+  revalidarPantallas('conjunta', ['inicio', 'aportar', 'historico']);
+
+  return { ok: true, data: actualizado };
+}
+
+/**
+ * Fija el presupuesto de gastos único y compartido del mes. Fijable por
+ * cualquiera de los dos usuarios (como el porcentaje) y editable durante el
+ * mes actual mediante `editarPresupuesto`. No afecta a los importes aportados:
+ * solo marca el tope de gasto del mes.
  */
 export async function fijarPresupuesto(
   input: unknown,

@@ -64,7 +64,7 @@ Representa cada periodo mensual. Se crea automáticamente el día 1 de cada mes.
 | porcentaje | decimal (nullable) | **Porcentaje único de aportación del mes, compartido por los dos usuarios.** Lo puede fijar cualquiera de los dos. Inmutable una vez guardado |
 | porcentaje_fijado_por | FK → usuarios (nullable) | Quién fijó el porcentaje |
 | porcentaje_fecha_registro | timestamp (nullable) | Cuándo se fijó |
-| presupuesto | bigint (céntimos, nullable) | Tope de gasto compartido del mes (céntimos). Único y compartido como el porcentaje; inmutable una vez guardado |
+| presupuesto | bigint (céntimos, nullable) | Tope de gasto compartido del mes (céntimos). Único y compartido como el porcentaje; editable durante el mes actual (en las dos cuentas) |
 | presupuesto_fijado_por | FK → usuarios (nullable) | Quién fijó el presupuesto |
 | presupuesto_fecha_registro | timestamp (nullable) | Cuándo se fijó |
 | fecha_apertura | timestamp | Momento en que se creó el mes automáticamente |
@@ -228,8 +228,8 @@ Pantalla de apertura de la app, la más visitada.
 - El porcentaje es un **único selector compartido para el mes** (no uno por tarjeta de usuario — corregir respecto al mockup, que mostraba un % independiente por persona). Al fijarlo, queda igual de inmutable y visible en ambas tarjetas. El valor tecleado es el % de la cuenta común, con rango [10, 90].
 - Cada tarjeta muestra el `importe_aportado` resultante de ese usuario (sueldo × porcentaje del mes).
 - Tarjeta inferior de "Total cuenta conjunta" en azul marino, suma de ambos `importe_aportado`.
-- Tarjeta de **"Presupuesto de gastos"** del mes: tope compartido fijable por cualquiera de los dos, inmutable tras guardar (como el porcentaje y los sueldos).
-- Aviso fijo al pie: sueldo, porcentaje y presupuesto son inamovibles una vez guardados.
+- Tarjeta de **"Presupuesto de gastos"** del mes: tope compartido fijable por cualquiera de los dos y editable durante el mes actual, igual en la cuenta conjunta que en la individual (misma tarjeta, mismo formulario).
+- Aviso fijo al pie: el sueldo y el presupuesto del mes actual se pueden editar; el porcentaje es inamovible una vez guardado.
 
 ### 6.3 Gastos
 ![Gastos](./mockups/screen_3_gastos.png)

@@ -145,9 +145,9 @@ El Agente de IA debe velar por que estas reglas se cumplan al 100%:
    - **Rango acordado [10, 90]:** ninguna de las dos cuentas puede quedarse con menos del 10 % del sueldo del mes (como compartido + individual = 100, el máximo de cualquier lado es el 90 %). Lo fija `validarPorcentaje` (`src/domain/value-objects/Porcentaje.ts`).
    - **Traducción del input individual (punto único):** el formulario `/individual/aportar` pide **el porcentaje propio**, pero la columna almacena el compartido. La inversión `compartido = 100 − individuo` ocurre **una sola vez, en el servidor** (`fijarPorcentajeIndividual`, vía `calcularPorcentajeCompartido`); el cliente manda el valor tal cual. La lectura re-deriva el complemento solo para mostrar. Teclear 45 en la individual → almacena 55 → la individual muestra 45 y la conjunta 55.
 
-2. **Inmutabilidad de Sueldos, Porcentaje y Presupuesto:**
-   - Una vez fijado y guardado, el `porcentaje` del mes y el `presupuesto` de gastos **no se pueden editar ni borrar** (marca visual 🔒).
-   - El `sueldo` **sí se puede editar**, pero **solo del mes actual**. Al cambiarlo se recalcula `importe_aportado` y se refleja en toda la app (aportado, ahorro, anillo, histórico). La edición está cubierta por las Server Actions `editarSueldo` (conjunta) y `editarSueldoIndividual` (individual), que verifican que el mes sea el actual antes de escribir.
+2. **Inmutabilidad del Porcentaje; edición de Sueldo y Presupuesto:**
+   - Una vez fijado y guardado, el `porcentaje` del mes **no se puede editar ni borrar** (marca visual 🔒).
+   - El `sueldo` y el `presupuesto` de gastos **sí se pueden editar**, pero **solo del mes actual** y en **las dos cuentas** (conjunta e individual, con la misma UI y las mismas reglas). Al cambiar el sueldo se recalcula `importe_aportado` y se refleja en toda la app (aportado, ahorro, anillo, histórico). La edición está cubierta por `editarSueldo`/`editarPresupuesto` (conjunta) y `editarSueldoIndividual`/`editarPresupuestoIndividual` (individual), que verifican que el mes sea el actual antes de escribir.
 
 3. **Cálculo Automático de `importe_aportado`:**
    - `importe_aportado = sueldo * (porcentaje / 100)`.
@@ -270,7 +270,7 @@ export const meses = pgTable('meses', {
   porcentaje: numeric('porcentaje', { precision: 5, scale: 2, mode: 'number' }),
   porcentajeFijadoPor: uuid('porcentaje_fijado_por').references(() => usuarios.id),
   porcentajeFechaRegistro: timestamp('porcentaje_fecha_registro', { withTimezone: true }),
-  presupuesto: bigint('presupuesto', { mode: 'number' }), // céntimos; único e inmutable
+  presupuesto: bigint('presupuesto', { mode: 'number' }), // céntimos; único, editable en el mes actual
   presupuestoFijadoPor: uuid('presupuesto_fijado_por').references(() => usuarios.id),
   presupuestoFechaRegistro: timestamp('presupuesto_fecha_registro', { withTimezone: true }),
   fechaApertura: timestamp('fecha_apertura', { withTimezone: true }).defaultNow().notNull(),

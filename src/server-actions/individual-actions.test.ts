@@ -17,6 +17,7 @@ const {
   gastoIndividualDeleteMock,
   presupuestoFindByMesMock,
   presupuestoFijarSiNoExisteMock,
+  presupuestoActualizarMock,
   auditarMovimientoMock,
   revalidatePathMock,
 } = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ const {
   gastoIndividualDeleteMock: vi.fn(),
   presupuestoFindByMesMock: vi.fn(),
   presupuestoFijarSiNoExisteMock: vi.fn(),
+  presupuestoActualizarMock: vi.fn(),
   auditarMovimientoMock: vi.fn(),
   revalidatePathMock: vi.fn(),
 }));
@@ -56,6 +58,7 @@ vi.mock('./repositories', () => ({
   presupuestoIndividualRepository: {
     findByMes: presupuestoFindByMesMock,
     fijarSiNoExiste: presupuestoFijarSiNoExisteMock,
+    actualizar: presupuestoActualizarMock,
   },
 }));
 vi.mock('./queries', () => ({
@@ -69,6 +72,7 @@ import {
   fijarSueldoIndividual,
   fijarPorcentajeIndividual,
   fijarPresupuestoIndividual,
+  editarPresupuestoIndividual,
 } from './individual-actions';
 
 const mesId = '123e4567-e89b-12d3-a456-426614174000';
@@ -472,5 +476,115 @@ describe('editarSueldoIndividual (área individual)', () => {
       expect(resultado.error).toContain(aportacionErrores.sueldoPositivo);
     }
     expect(sueldoCoreMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('editarPresupuestoIndividual (paridad con la conjunta)', () => {
+  const mesActual = { id: mesId };
+  const existente = {
+    id: 'p1',
+    mesId,
+    usuarioId: 'u1',
+    presupuesto: 40000,
+    fijadoPor: 'u1',
+    fechaRegistro: new Date('2026-09-01T10:00:00.000Z'),
+  };
+  const actualizado = { ...existente, presupuesto: 50000 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getCurrentUserIdMock.mockResolvedValue('u1');
+    mesActualMock.mockResolvedValue(mesActual);
+    presupuestoFindByMesMock.mockResolvedValue(existente);
+    presupuestoActualizarMock.mockResolvedValue(actualizado);
+  });
+
+  it('sin sesión devuelve noAutenticado sin escribir ni auditar', async () => {
+    getCurrentUserIdMock.mockResolvedValue(null);
+
+    const resultado = await editarPresupuestoIndividual({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({ ok: false, error: authErrores.noAutenticado });
+    expect(presupuestoActualizarMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza editar un mes que no es el actual', async () => {
+    mesActualMock.mockResolvedValue({ id: 'otro-mes-id' });
+
+    const resultado = await editarPresupuestoIndividual({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.mesNoEncontrado,
+    });
+    expect(presupuestoActualizarMock).not.toHaveBeenCalled();
+    expect(auditarMovimientoMock).not.toHaveBeenCalled();
+  });
+
+  it('RECHAZA un usuarioId en el payload (IA-4): el dueño no viene del cliente', async () => {
+    const resultado = await editarPresupuestoIndividual({
+      mesId,
+      presupuesto: '500',
+      usuarioId: 'otro',
+    });
+
+    expect(resultado.ok).toBe(false);
+    expect(presupuestoActualizarMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un presupuesto no positivo con el literal de la conjunta', async () => {
+    const resultado = await editarPresupuestoIndividual({
+      mesId,
+      presupuesto: '0',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.presupuestoPositivo,
+    });
+    expect(presupuestoActualizarMock).not.toHaveBeenCalled();
+  });
+
+  it('devuelve presupuestoNoEncontrado si el usuario no tiene presupuesto ese mes', async () => {
+    presupuestoFindByMesMock.mockResolvedValue(null);
+
+    const resultado = await editarPresupuestoIndividual({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({
+      ok: false,
+      error: aportacionErrores.presupuestoNoEncontrado,
+    });
+    expect(presupuestoActualizarMock).not.toHaveBeenCalled();
+  });
+
+  it('edita con el dueño de la sesión, audita y revalida las pantallas individuales', async () => {
+    const resultado = await editarPresupuestoIndividual({
+      mesId,
+      presupuesto: '500',
+    });
+
+    expect(resultado).toEqual({ ok: true, data: actualizado });
+    expect(presupuestoFindByMesMock).toHaveBeenCalledWith('u1', mesId);
+    expect(presupuestoActualizarMock).toHaveBeenCalledWith('u1', mesId, 50000);
+    expect(auditarMovimientoMock).toHaveBeenCalledWith({
+      usuarioId: 'u1',
+      entidad: 'presupuestos_individuales',
+      entidadId: 'p1',
+      accion: 'editar',
+      valorAnterior: existente,
+      valorNuevo: actualizado,
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/individual/inicio');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/individual/aportar');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/individual/historico');
   });
 });

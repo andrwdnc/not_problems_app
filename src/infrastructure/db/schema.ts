@@ -103,7 +103,7 @@ export const presupuestosIndividuales = pgTable(
     usuarioId: uuid('usuario_id')
       .references(() => usuarios.id)
       .notNull(),
-    // Importe en céntimos enteros. Inmutable una vez fijado (§5.2).
+    // Importe en céntimos enteros. Editable durante el mes actual (§5.2).
     presupuesto: bigint('presupuesto', { mode: 'number' }).notNull(),
     fijadoPor: uuid('fijado_por')
       .references(() => usuarios.id)
