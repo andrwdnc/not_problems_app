@@ -266,7 +266,7 @@ export function AportarForm({
   }
 
   async function guardarPresupuesto(formData: FormData) {
-    const presupuesto = formData.get('presupuesto') as string;
+    const presupuestoInput = formData.get('presupuesto') as string;
     if (enviando === 'presupuesto') return;
     setMensaje(null);
     setEnviando('presupuesto');
@@ -280,11 +280,11 @@ export function AportarForm({
       const resultado =
         variante === 'individual'
           ? await (yaFijado
-              ? editarPresupuestoIndividual({ mesId: mes.id, presupuesto })
-              : fijarPresupuestoIndividual({ mesId: mes.id, presupuesto }))
+              ? editarPresupuestoIndividual({ mesId: mes.id, presupuesto: presupuestoInput })
+              : fijarPresupuestoIndividual({ mesId: mes.id, presupuesto: presupuestoInput }))
           : await (yaFijado
-              ? editarPresupuesto({ mesId: mes.id, presupuesto })
-              : fijarPresupuesto({ mesId: mes.id, presupuesto }));
+              ? editarPresupuesto({ mesId: mes.id, presupuesto: presupuestoInput })
+              : fijarPresupuesto({ mesId: mes.id, presupuesto: presupuestoInput }));
       if (!resultado.ok) {
         setMensaje(resultado.error);
         return;

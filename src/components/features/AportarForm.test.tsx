@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { formatCurrency } from '@/lib/formatters/currency';
 import { formatShortDate } from '@/lib/formatters/date';
@@ -34,6 +34,14 @@ vi.mock('@/server-actions/individual-actions', () => ({
 }));
 
 import { AportarForm } from '@/components/features/AportarForm';
+import {
+  fijarPresupuesto,
+  editarPresupuesto,
+} from '@/server-actions/aportaciones-actions';
+import {
+  fijarPresupuestoIndividual,
+  editarPresupuestoIndividual,
+} from '@/server-actions/individual-actions';
 
 const MES = (porcentaje: number | null, presupuesto: number | null = null) =>
   ({
@@ -539,6 +547,71 @@ describe('AportarForm', () => {
       // El banner de error solo existe después de una mutación fallida; en el
       // estado inicial no debe estar en el DOM.
       expect(container.querySelector('.bg-financial-negativeBg')).toBeNull();
+    });
+  });
+
+  describe('alta inicial del presupuesto (regresión del sombreado de variable)', () => {
+    it('en la conjunta sin presupuesto llama a fijarPresupuesto, no a editarPresupuesto', async () => {
+      vi.clearAllMocks();
+      vi.mocked(fijarPresupuesto).mockResolvedValue({
+        ok: true,
+        data: {
+          ...MES(30, 50000),
+          presupuestoFijadoPor: 'u1',
+          presupuestoFechaRegistro: FECHA,
+        },
+      } as never);
+
+      render(
+        <AportarForm mes={MES(30)} usuarios={USUARIOS} aportaciones={[]} />,
+      );
+
+      fireEvent.change(screen.getByLabelText(aportarLiterales.presupuestoUnicoMes), {
+        target: { value: '500' },
+      });
+      fireEvent.submit(
+        screen.getByRole('button', { name: aportarLiterales.fijarPresupuesto }).closest('form')!,
+      );
+
+      await waitFor(() => {
+        expect(fijarPresupuesto).toHaveBeenCalledWith({
+          mesId: 'm1',
+          presupuesto: '500',
+        });
+      });
+      expect(editarPresupuesto).not.toHaveBeenCalled();
+    });
+
+    it('en la individual sin presupuesto llama a fijarPresupuestoIndividual, no a editar', async () => {
+      vi.clearAllMocks();
+      vi.mocked(fijarPresupuestoIndividual).mockResolvedValue({
+        ok: true,
+        data: PRESUPUESTO_INDIVIDUAL(50000),
+      } as never);
+
+      render(
+        <AportarForm
+          mes={MES(30)}
+          usuarios={[USUARIOS[0]]}
+          aportaciones={[]}
+          variante="individual"
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText(aportarLiterales.presupuestoUnicoMes), {
+        target: { value: '500' },
+      });
+      fireEvent.submit(
+        screen.getByRole('button', { name: aportarLiterales.fijarPresupuesto }).closest('form')!,
+      );
+
+      await waitFor(() => {
+        expect(fijarPresupuestoIndividual).toHaveBeenCalledWith({
+          mesId: 'm1',
+          presupuesto: '500',
+        });
+      });
+      expect(editarPresupuestoIndividual).not.toHaveBeenCalled();
     });
   });
 });
