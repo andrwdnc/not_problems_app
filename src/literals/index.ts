@@ -330,7 +330,7 @@ export const resumen = {
 export const historico = {
   titulo: 'Histórico',
   nota:
-    'Solo el mes más reciente admite altas nuevas hasta el día 5. Los meses anteriores quedan congelados.',
+    'El mes anterior admite altas nuevas durante todo el mes; hasta el día 5 también se puede editar y eliminar. Los meses anteriores quedan congelados.',
   sinMeses: 'Aún no hay meses cerrados.',
   enCurso: 'En curso',
   editableHastaEl5: 'Editable hasta el 5',
@@ -346,6 +346,7 @@ export const historico = {
 
 export const historicoDetalle = {
   sinGastos: 'Sin gastos en este mes.',
+  anadirGasto: 'Añadir gasto',
 };
 
 export const errores = {

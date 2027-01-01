@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { ChevronLeft, RotateCcw } from 'lucide-react';
+import { ChevronLeft, Plus, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { formatCurrency } from '@/lib/formatters/currency';
-import { formatos } from '@/literals';
+import { formatos, historicoDetalle } from '@/literals';
 import { GastoMesAcciones } from '@/components/features/GastoMesAcciones';
 import type {
   CartaDetalleMesVista,
@@ -63,56 +63,72 @@ function Carta({ carta }: { carta: CartaDetalleMesVista }) {
 export function PantallaDetalleMes({ vista }: { vista: DetalleMesVista }) {
   return (
     <>
-      <div className="flex items-center gap-2">
-        <Link href={vista.hrefVolver} className="text-brand-muted">
-          <ChevronLeft />
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-brand-navy">{vista.titulo}</h1>
-      </div>
+      <div className="space-y-4 pb-20">
+        <div className="flex items-center gap-2">
+          <Link href={vista.hrefVolver} className="text-brand-muted">
+            <ChevronLeft />
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-navy">{vista.titulo}</h1>
+        </div>
 
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-        {vista.cartas.map((carta) => (
-          <Carta key={carta.etiqueta} carta={carta} />
-        ))}
-      </div>
-
-      {vista.gastos.length === 0 ? (
-        <Card>
-          <p className="text-sm text-brand-muted">{vista.sinGastos}</p>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {vista.gastos.map((g) => (
-            <Card key={g.id}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-brand-ink">
-                    {g.detalle}
-                  </p>
-                  <p className="text-xs text-brand-muted">
-                    {g.categoria} · {g.fecha}
-                  </p>
-                  {g.esRecurrente && (
-                    <Badge tone="primary" className="mt-1">
-                      <RotateCcw size={11} /> {vista.recurrente}
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="font-mono text-sm font-semibold text-financial-negative">
-                    {formatCurrency(g.importe)}
-                  </span>
-                  <GastoMesAcciones
-                    gastoId={g.id}
-                    puedeEditar={vista.puedeEditar}
-                    puedeEliminar={vista.puedeEliminar}
-                    variante={vista.variante}
-                  />
-                </div>
-              </div>
-            </Card>
+        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+          {vista.cartas.map((carta) => (
+            <Carta key={carta.etiqueta} carta={carta} />
           ))}
         </div>
+
+        {vista.gastos.length === 0 ? (
+          <Card>
+            <p className="text-sm text-brand-muted">{vista.sinGastos}</p>
+          </Card>
+        ) : (
+          <div className="space-y-2">
+            {vista.gastos.map((g) => (
+              <Card key={g.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-brand-ink">
+                      {g.detalle}
+                    </p>
+                    <p className="text-xs text-brand-muted">
+                      {g.categoria} · {g.fecha}
+                    </p>
+                    {g.esRecurrente && (
+                      <Badge tone="primary" className="mt-1">
+                        <RotateCcw size={11} /> {vista.recurrente}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="font-mono text-sm font-semibold text-financial-negative">
+                      {formatCurrency(g.importe)}
+                    </span>
+                    <GastoMesAcciones
+                      gastoId={g.id}
+                      puedeEditar={vista.puedeEditar}
+                      puedeEliminar={vista.puedeEliminar}
+                      variante={vista.variante}
+                    />
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {vista.hrefAnadirGasto !== null && (
+        <Link
+          href={vista.hrefAnadirGasto}
+          className="fixed right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand-primary text-white shadow-lg transition-transform active:scale-95"
+          style={{
+            bottom:
+              'calc(var(--bottom-nav-altura) + env(safe-area-inset-bottom) + 16px)',
+          }}
+          aria-label={historicoDetalle.anadirGasto}
+        >
+          <Plus size={28} />
+        </Link>
       )}
     </>
   );

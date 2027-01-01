@@ -122,6 +122,42 @@ describe('NuevoGastoForm', () => {
     });
   });
 
+  it('al venir del detalle de un mes precarga la fecha y vuelve a ese detalle al guardar', async () => {
+    vi.mocked(crearGasto).mockResolvedValue({ ok: true, data: {} } as never);
+
+    render(
+      <NuevoGastoForm
+        mesId="m1"
+        fechaInicial="2026-12-15"
+        fechaMin="2026-12-01"
+        fechaMax="2026-12-31"
+        hrefExito="/conjunta/historico/m1"
+      />,
+    );
+
+    const inputFecha = screen.getByLabelText(
+      gastoForm.fechaGasto,
+    ) as HTMLInputElement;
+    expect(inputFecha.value).toBe('2026-12-15');
+    expect(inputFecha.min).toBe('2026-12-01');
+    expect(inputFecha.max).toBe('2026-12-31');
+
+    fireEvent.change(screen.getByPlaceholderText('0,00'), {
+      target: { value: '12,50' },
+    });
+    fireEvent.change(screen.getByLabelText(gastoForm.detalle), {
+      target: { value: 'Cena' },
+    });
+    fireEvent.submit(
+      screen.getByRole('button', { name: gastoForm.guardar }).closest('form')!,
+    );
+
+    await waitFor(() => {
+      expect(crearGasto).toHaveBeenCalledTimes(1);
+    });
+    expect(push).toHaveBeenCalledWith('/conjunta/historico/m1');
+  });
+
   it('en la variante individual delega en crearGastoIndividual', async () => {
     vi.mocked(crearGastoIndividual).mockResolvedValue({
       ok: true,

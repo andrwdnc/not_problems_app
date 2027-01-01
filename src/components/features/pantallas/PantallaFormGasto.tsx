@@ -39,7 +39,15 @@ async function SeccionFormulario({ vista }: { vista: Promise<VistaPantallaFormGa
       {v.gasto != null ? (
         <EditarGastoForm gasto={v.gasto as never} variante={v.variante} />
       ) : (
-        <NuevoGastoForm mesId={v.mesId as string} variante={v.variante} prefill={v.prefill} />
+        <NuevoGastoForm
+          mesId={v.mesId as string}
+          variante={v.variante}
+          prefill={v.prefill}
+          fechaInicial={v.fechaInicial}
+          fechaMin={v.fechaMin}
+          fechaMax={v.fechaMax}
+          hrefExito={v.hrefExito}
+        />
       )}
     </>
   );

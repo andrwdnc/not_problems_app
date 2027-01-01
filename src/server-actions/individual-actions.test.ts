@@ -220,7 +220,7 @@ describe('crearGastoIndividual (IA-1, IA-3, AUD-1)', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/individual/gastos');
   });
 
-  it('rechaza un gasto en mes congelado (2+ meses atrás) sin crear (IA-3 grace)', async () => {
+  it('rechaza un gasto en mes congelado (2+ meses atrás) sin crear ni tocar el mes (IA-3 grace)', async () => {
     getCurrentUserIdMock.mockResolvedValue('u1');
     findOrCreateMock.mockResolvedValue({ mes: { id: mesId, anio: 2020, mes: 1 }, creado: false });
 
@@ -233,7 +233,41 @@ describe('crearGastoIndividual (IA-1, IA-3, AUD-1)', () => {
       ok: false,
       error: gastosErrores.mesCongeladoNuevos,
     });
+    // La ventana se valida antes de buscar/crear el mes: un rechazo no debe
+    // materializar un registro de mes como efecto colateral.
+    expect(findOrCreateMock).not.toHaveBeenCalled();
     expect(gastoIndividualCreateMock).not.toHaveBeenCalled();
+  });
+
+  it('permite altas nuevas en el mes anterior (olvidos)', async () => {
+    const hoy = new Date();
+    const anterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    const anioAnterior = anterior.getFullYear();
+    const mesAnterior = anterior.getMonth() + 1;
+    const fecha = `${anioAnterior}-${String(mesAnterior).padStart(2, '0')}-10`;
+    getCurrentUserIdMock.mockResolvedValue('u1');
+    findOrCreateMock.mockResolvedValue({
+      mes: { id: mesId, anio: anioAnterior, mes: mesAnterior },
+      creado: false,
+    });
+    gastoIndividualCreateMock.mockResolvedValue({
+      id: 'g1',
+      ...gastoValido,
+      fechaGasto: fecha,
+      importe: 1250,
+    });
+
+    const resultado = await crearGastoIndividual({
+      ...gastoValido,
+      fechaGasto: fecha,
+    });
+
+    expect(resultado.ok).toBe(true);
+    expect(findOrCreateMock).toHaveBeenCalledWith({
+      anio: anioAnterior,
+      mes: mesAnterior,
+    });
+    expect(gastoIndividualCreateMock).toHaveBeenCalledTimes(1);
   });
 
   it('sin sesión devuelve noAutenticado', async () => {

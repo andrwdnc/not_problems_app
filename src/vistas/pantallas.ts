@@ -117,6 +117,13 @@ export interface VistaPantallaFormGasto {
     fechaGasto: string;
     pagoPrevistoId: string;
   } | null;
+  /** Fecha inicial del alta (`null` = hoy). Útil al apuntar a un mes concreto. */
+  fechaInicial: string | null;
+  /** Límites opcionales del input de fecha (mes destino). */
+  fechaMin: string | null;
+  fechaMax: string | null;
+  /** Ruta a la que volver tras guardar el alta. */
+  hrefExito: string;
 }
 export type { VistaGestionPagosPrevistos } from "./pagos-previstos";
 export type { VistaGestionDeudas } from './deudas';

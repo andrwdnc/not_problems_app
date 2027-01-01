@@ -26,6 +26,7 @@ describe('ventanaEdicionGastos', () => {
         mesGasto: 7,
       });
       expect(permisos.estado).toBe('gracia');
+      expect(permisos.puedeCrear).toBe(true);
       expect(permisos.puedeEditar).toBe(true);
       expect(permisos.puedeEliminar).toBe(true);
     });

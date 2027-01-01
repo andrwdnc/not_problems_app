@@ -101,6 +101,14 @@ export function rutaGastosNuevo(variante: VarianteCuenta): string {
   return `${rutaGastos(variante)}/nuevo`;
 }
 
+/** Ruta del formulario de nuevo gasto apuntando a un mes concreto. */
+export function rutaGastosNuevoEnMes(
+  variante: VarianteCuenta,
+  mesId: string,
+): string {
+  return `${rutaGastosNuevo(variante)}?mes=${encodeURIComponent(mesId)}`;
+}
+
 /** Ruta del detalle de un gasto según la variante. */
 export function rutaGastoDetalle(variante: VarianteCuenta, gastoId: string): string {
   return `${rutaGastos(variante)}/${gastoId}`;

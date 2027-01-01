@@ -32,10 +32,22 @@ export async function crearGasto(
   const data = parsed.data;
 
   // El mes al que afecta viene dado por la fecha del gasto (no por el mes
-  // abierto en el formulario). Se obtiene (o crea) de forma idempotente: si el
-  // registro de ese mes aún no existe —p. ej. un gasto "olvidado" de un mes
-  // previo— se crea, evitando asignar el gasto al mes equivocado.
+  // abierto en el formulario). La ventana de edición se comprueba ANTES de
+  // tocar la BD: un intento en un mes congelado no debe crear el registro del
+  // mes como efecto colateral.
   const { anio, mes } = mesDeFecha(data.fechaGasto);
+  const ventana = ventanaEdicionGastos({
+    hoy: new Date(),
+    anioGasto: anio,
+    mesGasto: mes,
+  });
+  if (!ventana.puedeCrear) {
+    return { ok: false, error: gastosErrores.mesCongeladoNuevos };
+  }
+
+  // Se obtiene (o crea) el mes de forma idempotente: si el registro de ese mes
+  // aún no existe —p. ej. un gasto "olvidado" de un mes previo— se crea,
+  // evitando asignar el gasto al mes equivocado.
   const { mes: mesDelGasto, creado } = await mesRepository.findOrCreate({ anio, mes });
   const mesId = mesDelGasto.id;
 
@@ -49,16 +61,6 @@ export async function crearGasto(
       accion: 'crear',
       valorNuevo: { anio, mes },
     });
-  }
-
-  const ventana = ventanaEdicionGastos({
-    hoy: new Date(),
-    anioGasto: anio,
-    mesGasto: mes,
-  });
-
-  if (!ventana.puedeCrear) {
-    return { ok: false, error: gastosErrores.mesCongeladoNuevos };
   }
 
   const gasto = await gastoRepository.create({

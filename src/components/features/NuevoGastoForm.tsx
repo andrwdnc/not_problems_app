@@ -28,9 +28,24 @@ interface GastoFormProps {
     fechaGasto: string;
     pagoPrevistoId: string;
   } | null;
+  /** Fecha inicial del alta (`null` = hoy). */
+  fechaInicial?: string | null;
+  /** Límites del input de fecha cuando el alta apunta a un mes concreto. */
+  fechaMin?: string | null;
+  fechaMax?: string | null;
+  /** Ruta de vuelta tras guardar; por defecto, la lista de gastos. */
+  hrefExito?: string | null;
 }
 
-export function NuevoGastoForm({ mesId, variante = 'conjunta', prefill = null }: GastoFormProps) {
+export function NuevoGastoForm({
+  mesId,
+  variante = 'conjunta',
+  prefill = null,
+  fechaInicial = null,
+  fechaMin = null,
+  fechaMax = null,
+  hrefExito = null,
+}: GastoFormProps) {
   const router = useRouter();
   const [importe, setImporte] = useState(prefill?.importe ?? '');
   const [categoria, setCategoria] = useState<Categoria>(
@@ -38,7 +53,7 @@ export function NuevoGastoForm({ mesId, variante = 'conjunta', prefill = null }:
   );
   const [detalle, setDetalle] = useState(prefill?.detalle ?? '');
   const [fecha, setFecha] = useState(
-    prefill?.fechaGasto ?? new Date().toISOString().slice(0, 10),
+    prefill?.fechaGasto ?? fechaInicial ?? new Date().toISOString().slice(0, 10),
   );
   const [recurrente, setRecurrente] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +104,7 @@ export function NuevoGastoForm({ mesId, variante = 'conjunta', prefill = null }:
         setError(resultado.error);
         return;
       }
-      router.push(rutaGastos(variante));
+      router.push(hrefExito ?? rutaGastos(variante));
       router.refresh();
     } finally {
       enviandoRef.current = false;
@@ -143,11 +158,14 @@ export function NuevoGastoForm({ mesId, variante = 'conjunta', prefill = null }:
         />
 
         <Input
+          id="nuevo-gasto-fecha"
           label={gastoForm.fechaGasto}
           name="fecha"
           type="date"
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
+          min={fechaMin ?? undefined}
+          max={fechaMax ?? undefined}
           required
         />
 

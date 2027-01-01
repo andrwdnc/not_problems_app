@@ -17,14 +17,17 @@ export default function NuevoGastoPage({
   searchParams,
 }: {
   params: { cuenta: string };
-  searchParams?: { previsto?: string };
+  searchParams?: { previsto?: string; mes?: string };
 }) {
   const contexto = adaptadorDeCuenta(params.cuenta);
   return (
     <PantallaFormGasto
       hrefVolver={rutaGastos(contexto.variante)}
       titulo={gastoForm.nuevoGasto}
-      vista={contexto.vistaNuevoGasto(searchParams?.previsto ?? null)}
+      vista={contexto.vistaNuevoGasto(
+        searchParams?.previsto ?? null,
+        searchParams?.mes ?? null,
+      )}
     />
   );
 }

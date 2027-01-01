@@ -24,17 +24,23 @@ import { fechaPrevista } from '@/domain/rules/PagosPrevistosAnuales';
 import { ventanaDeMes } from '@/domain/rules/VentanaEdicionGastos';
 import { formatShortDate, nombreMes } from '@/lib/formatters/date';
 import { formatCurrency } from '@/lib/formatters/currency';
-import { rutaHistorico, rutaHistoricoDetalle } from '@/lib/cuenta';
+import {
+  rutaGastos,
+  rutaGastosNuevoEnMes,
+  rutaHistorico,
+  rutaHistoricoDetalle,
+} from '@/lib/cuenta';
 import {
   aportar,
   gastos as gastosLiterales,
+  gastosErrores,
   historico as literalesHistorico,
   historicoDetalle,
   inicio,
   resumen as literalesResumen,
 } from '@/literals';
 import type { ContextoCuenta } from './contrato';
-import { avisoCongeladoDe } from './auxiliares';
+import { avisoCongeladoDe, fechasAltaEnMes } from './auxiliares';
 import type { InicioResumenVista } from '@/vistas/inicio';
 import type { DetalleMesVista } from '@/vistas/detalle-mes';
 import type {
@@ -253,14 +259,39 @@ export const adaptadorIndividual: ContextoCuenta = {
   /* Alta y edición de gasto mensual                                         */
   /* ---------------------------------------------------------------------- */
 
-  async vistaNuevoGasto(pagoPrevistoId?: string | null): Promise<VistaPantallaFormGasto> {
-    await usuarioDeSesion();
+  async vistaNuevoGasto(
+    pagoPrevistoId?: string | null,
+    mesDestinoId?: string | null,
+  ): Promise<VistaPantallaFormGasto> {
+    const user = await usuarioDeSesion();
+    const desdeDetalle = Boolean(mesDestinoId);
+    const mes = desdeDetalle
+      ? await mesRepository.findById(mesDestinoId as string)
+      : await obtenerMesActual();
+    if (desdeDetalle && !mes) {
+      notFound();
+    }
 
-    const mes = await obtenerMesActual();
+    if (desdeDetalle && mes) {
+      const ventana = ventanaDeMes(new Date(), mes.anio, mes.mes);
+      if (!ventana.puedeCrear) {
+        return {
+          variante: 'individual',
+          sinMes: gastosErrores.mesCongeladoNuevos,
+          avisoCongelado: null,
+          gasto: null,
+          mesId: null,
+          prefill: null,
+          fechaInicial: null,
+          fechaMin: null,
+          fechaMax: null,
+          hrefExito: rutaHistoricoDetalle('individual', mes.id),
+        };
+      }
+    }
 
     let prefill: VistaPantallaFormGasto['prefill'] = null;
     if (pagoPrevistoId) {
-      const user = await usuarioDeSesion();
       const previsto = await pagoPrevistoIndividualRepository.findById(user.id, pagoPrevistoId);
       if (previsto) {
         const anio = mes?.anio ?? new Date().getFullYear();
@@ -277,6 +308,7 @@ export const adaptadorIndividual: ContextoCuenta = {
       }
     }
 
+    const fechas = desdeDetalle && mes ? fechasAltaEnMes(mes.anio, mes.mes) : null;
     return {
       variante: 'individual',
       sinMes: mes ? null : inicio.sinMesAbierto,
@@ -284,6 +316,13 @@ export const adaptadorIndividual: ContextoCuenta = {
       gasto: null,
       mesId: mes?.id ?? null,
       prefill,
+      fechaInicial: fechas?.fechaInicial ?? null,
+      fechaMin: fechas?.fechaMin ?? null,
+      fechaMax: fechas?.fechaMax ?? null,
+      hrefExito:
+        desdeDetalle && mes
+          ? rutaHistoricoDetalle('individual', mes.id)
+          : rutaGastos('individual'),
     };
   },
 
@@ -306,6 +345,10 @@ export const adaptadorIndividual: ContextoCuenta = {
       gasto,
       mesId: null,
       prefill: null,
+      fechaInicial: null,
+      fechaMin: null,
+      fechaMax: null,
+      hrefExito: rutaGastos('individual'),
     };
   },
 
@@ -406,6 +449,9 @@ export const adaptadorIndividual: ContextoCuenta = {
       variante: 'individual',
       puedeEditar: permisos.puedeEditar,
       puedeEliminar: permisos.puedeEliminar,
+      hrefAnadirGasto: permisos.puedeCrear
+        ? rutaGastosNuevoEnMes('individual', mes.id)
+        : null,
     });
   },
 

@@ -50,7 +50,10 @@ export interface ContextoCuenta {
   vistaAportar(): Promise<VistaPantallaAportar>;
 
   /* --- Alta y edición de gasto mensual --- */
-  vistaNuevoGasto(pagoPrevistoId?: string | null): Promise<VistaPantallaFormGasto>;
+  vistaNuevoGasto(
+    pagoPrevistoId?: string | null,
+    mesDestinoId?: string | null,
+  ): Promise<VistaPantallaFormGasto>;
   vistaEditarGasto(gastoId: string): Promise<VistaPantallaFormGasto>;
 
   /* --- Histórico y detalle de mes --- */

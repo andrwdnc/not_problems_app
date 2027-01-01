@@ -5,6 +5,7 @@ import {
 } from './cifras-mes';
 import {
   derivarCartasDetalle,
+  derivarDetalleMesVista,
   type RotulosDetalleMes,
 } from './detalle-mes';
 
@@ -140,5 +141,47 @@ describe('estructura de las cartas', () => {
     );
 
     expect(cartas[2].valor).toBeNull();
+  });
+});
+
+describe('derivarDetalleMesVista: alta de gasto desde el detalle', () => {
+  const base = {
+    cifras: cifrasDeResumenMes({
+      aportado: CUOTA,
+      presupuesto: PRESUPUESTO,
+      ahorro: 98_000,
+      gastado: GASTADO,
+      numeroGastos: 0,
+    }),
+    rotulos: ROTULOS,
+    hrefVolver: '/conjunta/historico',
+    titulo: 'Diciembre 2026',
+    gastos: [],
+    formatearFecha: (f: string) => f,
+    sinGastos: 'Sin gastos en este mes.',
+    recurrente: 'Recurrente',
+    variante: 'conjunta' as const,
+    puedeEditar: false,
+    puedeEliminar: false,
+  };
+
+  it('propaga el enlace de alta cuando el mes admite gastos nuevos', () => {
+    const vista = derivarDetalleMesVista({
+      ...base,
+      hrefAnadirGasto: '/conjunta/gastos/nuevo?mes=m1',
+    });
+
+    expect(vista.hrefAnadirGasto).toBe('/conjunta/gastos/nuevo?mes=m1');
+  });
+
+  it('deja el enlace en null cuando el mes está congelado', () => {
+    const vista = derivarDetalleMesVista({
+      ...base,
+      puedeEditar: true,
+      puedeEliminar: true,
+      hrefAnadirGasto: null,
+    });
+
+    expect(vista.hrefAnadirGasto).toBeNull();
   });
 });

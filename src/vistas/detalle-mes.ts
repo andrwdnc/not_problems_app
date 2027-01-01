@@ -81,6 +81,8 @@ export interface DetalleMesVista {
   /** Ventana de edición del mes, resuelta por la regla pura antes de llegar aquí. */
   puedeEditar: boolean;
   puedeEliminar: boolean;
+  /** Ruta al alta de gasto apuntando a este mes; `null` si está congelado. */
+  hrefAnadirGasto: string | null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -133,6 +135,7 @@ export interface EntradaDetalleMes {
   variante: VarianteCuenta;
   puedeEditar: boolean;
   puedeEliminar: boolean;
+  hrefAnadirGasto: string | null;
 }
 
 /**
@@ -185,5 +188,6 @@ export function derivarDetalleMesVista(entrada: EntradaDetalleMes): DetalleMesVi
     variante: entrada.variante,
     puedeEditar: entrada.puedeEditar,
     puedeEliminar: entrada.puedeEliminar,
+    hrefAnadirGasto: entrada.hrefAnadirGasto,
   };
 }

@@ -6,6 +6,7 @@ import {
   rutaDeudas,
   rutaGastos,
   rutaGastosNuevo,
+  rutaGastosNuevoEnMes,
   rutaHistorico,
   rutaHistoricoDetalle,
   rutaPantalla,
@@ -75,6 +76,15 @@ describe('rutas de pantalla por variante (T24)', () => {
   it('rutaGastosNuevo: conjunta → /conjunta/gastos/nuevo, individual → /individual/gastos/nuevo', () => {
     expect(rutaGastosNuevo('conjunta')).toBe('/conjunta/gastos/nuevo');
     expect(rutaGastosNuevo('individual')).toBe('/individual/gastos/nuevo');
+  });
+
+  it('rutaGastosNuevoEnMes apunta el alta al mes del detalle', () => {
+    expect(rutaGastosNuevoEnMes('conjunta', 'm1')).toBe(
+      '/conjunta/gastos/nuevo?mes=m1',
+    );
+    expect(rutaGastosNuevoEnMes('individual', 'm2')).toBe(
+      '/individual/gastos/nuevo?mes=m2',
+    );
   });
 
   it('rutaDeudas: cuelga de gastos en las dos áreas', () => {

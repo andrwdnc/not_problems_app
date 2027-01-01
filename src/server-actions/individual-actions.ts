@@ -205,9 +205,18 @@ export async function crearGastoIndividual(
   const data = parsed.data;
 
   // El mes al que afecta viene dado por la fecha del gasto (regla §5.4), igual
-  // que en la cuenta conjunta. El registro del mes se obtiene (o crea) de forma
-  // idempotente antes de aplicar la ventana de edición.
+  // que en la cuenta conjunta. La ventana se comprueba ANTES de buscar/crear
+  // el mes: un rechazo no debe materializar el registro del mes.
   const { anio, mes } = mesDeFecha(data.fechaGasto);
+  const ventana = ventanaEdicionGastos({
+    hoy: new Date(),
+    anioGasto: anio,
+    mesGasto: mes,
+  });
+  if (!ventana.puedeCrear) {
+    return { ok: false, error: gastosErrores.mesCongeladoNuevos };
+  }
+
   const { mes: mesDelGasto, creado } = await mesRepository.findOrCreate({ anio, mes });
   const mesId = mesDelGasto.id;
 
@@ -221,16 +230,6 @@ export async function crearGastoIndividual(
       accion: 'crear',
       valorNuevo: { anio, mes },
     });
-  }
-
-  const ventana = ventanaEdicionGastos({
-    hoy: new Date(),
-    anioGasto: anio,
-    mesGasto: mes,
-  });
-
-  if (!ventana.puedeCrear) {
-    return { ok: false, error: gastosErrores.mesCongeladoNuevos };
   }
 
   const gasto = await gastoIndividualRepository.create({
